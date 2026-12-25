@@ -351,7 +351,7 @@ function ok(name, cond, extra) {
   await page.click('#exportBtn');
   await page.waitForTimeout(200);
   const expMenu = await page.evaluate(() => ({ hidden: document.querySelector('#exportPop').hidden, items: document.querySelectorAll('#exportPop .menu-item').length }));
-  ok('导出菜单可打开（5 项）', !expMenu.hidden && expMenu.items === 5, 'items=' + expMenu.items);
+  ok('导出菜单可打开（6 项）', !expMenu.hidden && expMenu.items === 6, 'items=' + expMenu.items);
   await page.click('#exportPop [data-exp="csv"]');
   const dl = await dlPromise;
   ok('导出 CSV 触发下载', !!dl && /token-dashboard-\d+\.csv$/.test(dl.suggestedFilename()), dl ? dl.suggestedFilename() : 'no download');
@@ -414,6 +414,167 @@ function ok(name, cond, extra) {
   await page.waitForTimeout(350);
   ok('数字键 4 切回 30 天', await page.locator('#winSeg button[data-w="30"]').getAttribute('aria-pressed') === 'true');
 
+  /* ---------- 7.5 v2.2 features ---------- */
+  console.log('\n=== v2.2 功能 ===');
+
+  // workspace period comparison
+  const wsd = await page.evaluate(() => document.querySelectorAll('.wcard .wc-delta').length);
+  ok('工作空间环比标记', wsd >= 5, 'n=' + wsd);
+
+  // density toggle + d shortcut
+  await page.click('#densBtn');
+  await page.waitForTimeout(250);
+  const densOn = await page.evaluate(() => ({ on: document.body.classList.contains('dense'), ls: localStorage.getItem('td_density') }));
+  ok('密度切换为紧凑', densOn.on && densOn.ls === '1', JSON.stringify(densOn));
+  await page.keyboard.press('d');
+  await page.waitForTimeout(200);
+  const densOff = await page.evaluate(() => ({ on: document.body.classList.contains('dense'), ls: localStorage.getItem('td_density') }));
+  ok('快捷键 d 恢复舒适', !densOff.on && densOff.ls === '0', JSON.stringify(densOff));
+
+  // model family merge
+  const famRaw = await page.evaluate(() => TD.RAW.models.length);
+  await page.click('#famBtn');
+  await page.waitForTimeout(700);
+  const famOn = await page.evaluate(() => ({ n: TD.D.models.length, raw: TD.RAW.models.length, pt: !!(TD.D.priceTable && TD.D.priceTable.length), pressed: document.getElementById('famBtn').getAttribute('aria-pressed'), hash: location.hash, mode: !!TD.state.familyMode, kpis: document.querySelectorAll('#kpis .kpi').length, bad: /\bNaN\b|\bundefined\b/.test(document.body.innerText) }));
+  ok('家族合并生效（派生数据集 + 状态/hash）', famOn.n <= famOn.raw && famOn.pt && famOn.pressed === 'true' && famOn.mode && /fam=1/.test(famOn.hash) && famOn.kpis === 7 && !famOn.bad, `${famOn.raw} -> ${famOn.n}`);
+  await page.click('#famBtn');
+  await page.waitForTimeout(700);
+  const famOff = await page.evaluate(() => ({ n: TD.D.models.length, pressed: document.getElementById('famBtn').getAttribute('aria-pressed'), hash: location.hash }));
+  ok('家族合并还原', famOff.n === famRaw && famOff.pressed === 'false' && !/fam=1/.test(famOff.hash), JSON.stringify(famOff));
+
+  // brush selection on daily chart
+  await page.locator('#dmSvg').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const dmBox = await page.locator('#dmSvg').boundingBox();
+  const dmY = dmBox.y + dmBox.height * 0.5;
+  await page.mouse.move(dmBox.x + 90, dmY);
+  await page.mouse.down();
+  await page.mouse.move(dmBox.x + 120, dmY, { steps: 4 });
+  await page.mouse.move(dmBox.x + 300, dmY, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  const brush = await page.evaluate(() => ({ win: TD.state.win, s: TD.state.customStart, e: TD.state.customEnd, hash: location.hash, info: document.querySelector('#rangeInfo').textContent, chip: getComputedStyle(document.querySelector('#rangeChip')).display }));
+  ok('拖拽图表框选日期区间', brush.win === 0 && brush.e > brush.s && /s=/.test(brush.hash) && /e=/.test(brush.hash) && brush.chip !== 'none', brush.info);
+  await page.click('#winSeg button[data-w="30"]');
+  await page.waitForTimeout(400);
+
+  // saved views: save -> navigate away -> apply -> delete
+  await page.click('#viewsBtn');
+  await page.waitForTimeout(250);
+  await page.fill('#viewName', 'E2E 视图');
+  await page.click('#viewSaveBtn');
+  await page.waitForTimeout(250);
+  const svSaved = await page.evaluate(() => ({ n: JSON.parse(localStorage.getItem('td_views') || '[]').length, name: (JSON.parse(localStorage.getItem('td_views') || '[]')[0] || {}).name }));
+  await page.click('#winSeg button[data-w="7"]');
+  await page.waitForTimeout(450);
+  await page.click('#viewsBtn');
+  await page.waitForTimeout(250);
+  await page.locator('.tdx-view-main').first().click();
+  await page.waitForTimeout(650);
+  const svApplied = await page.evaluate(() => ({ hash: location.hash, w: TD.state.win }));
+  ok('保存视图并可一键恢复', svSaved.n === 1 && svSaved.name === 'E2E 视图' && /w=30/.test(svApplied.hash) && svApplied.w === 30, JSON.stringify(svApplied));
+  await page.click('#viewsBtn');
+  await page.waitForTimeout(250);
+  await page.locator('.tdx-view-del').first().click();
+  await page.waitForTimeout(250);
+  const svDel = await page.evaluate(() => JSON.parse(localStorage.getItem('td_views') || '[]').length);
+  ok('删除保存的视图', svDel === 0, 'n=' + svDel);
+  await page.keyboard.press('Escape');
+
+  // editable prices: change -> cost recompute -> reset
+  const costBefore = await page.evaluate(() => TD.AGG.cost);
+  await page.click('#priceBtn');
+  await page.waitForTimeout(350);
+  const peOpen = await page.evaluate(() => ({ hidden: document.getElementById('priceModal').hidden, rows: document.querySelectorAll('#priceModal .px-row').length, badge: document.getElementById('priceBtn').getAttribute('aria-pressed') }));
+  ok('牌价编辑器打开', !peOpen.hidden && peOpen.rows >= 5 && peOpen.badge === 'false', JSON.stringify(peOpen));
+  await page.locator('#priceModal .px-row').first().locator('.px-in').first().fill('123.45');
+  await page.click('#priceSave');
+  await page.waitForTimeout(800);
+  const peSaved = await page.evaluate(() => ({ cost: TD.AGG.cost, n: Object.keys(JSON.parse(localStorage.getItem('td_prices') || '{}')).length, badge: document.getElementById('priceBtn').getAttribute('aria-pressed'), modal: document.getElementById('priceModal').hidden }));
+  ok('牌价修改即时生效', Math.abs(peSaved.cost - costBefore) > 1e-6 && peSaved.n === 1 && peSaved.badge === 'true' && peSaved.modal, `${costBefore.toFixed(1)} -> ${peSaved.cost.toFixed(1)}`);
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.click('#priceReset');
+  await page.waitForTimeout(800);
+  const peReset = await page.evaluate(() => ({ cost: TD.AGG.cost, ls: localStorage.getItem('td_prices'), badge: document.getElementById('priceBtn').getAttribute('aria-pressed') }));
+  ok('牌价恢复默认', Math.abs(peReset.cost - costBefore) < 1e-6 && !peReset.ls && peReset.badge === 'false', JSON.stringify(peReset));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+
+  // price: repeated saves must preserve other models' overrides; no-op save must not clear
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.locator('#priceModal .px-row').nth(0).locator('.px-in').first().fill('31.5');
+  await page.click('#priceSave');
+  await page.waitForTimeout(600);
+  const pmA = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('td_prices') || '{}')));
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.locator('#priceModal .px-row').nth(1).locator('.px-in').first().fill('22.5');
+  await page.click('#priceSave');
+  await page.waitForTimeout(600);
+  const pmB = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('td_prices') || '{}')));
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.click('#priceSave');
+  await page.waitForTimeout(600);
+  const pmC = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('td_prices') || '{}')));
+  ok('牌价分次保存互不覆盖且空保存不清空', pmA.length === 1 && pmB.length === 2 && pmC.length === 2, JSON.stringify({ pmA, pmB, pmC }));
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.click('#priceReset');
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+
+  // out-of-range custom range clamps to real data window
+  await page.evaluate(() => { location.hash = 's=2020-01-01&e=2020-03-01&fam=0'; });
+  await page.waitForTimeout(900);
+  const clampInfo = await page.evaluate(() => {
+    const ymd = (ms) => { const d = new Date(ms), p = (n) => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+    return { info: document.getElementById('rangeInfo').textContent, hash: location.hash, min: ymd(TD.dataMin), win: TD.state.win };
+  });
+  ok('越界自定义区间钳制到数据范围', clampInfo.info.indexOf(clampInfo.min) === 0 && /s=/.test(clampInfo.hash) && clampInfo.win === 0, JSON.stringify(clampInfo));
+  await page.click('#winSeg button[data-w="30"]');
+  await page.waitForTimeout(400);
+
+  // print report
+  await page.click('#exportBtn');
+  await page.waitForTimeout(250);
+  const rpMenu = await page.evaluate(() => ({ items: document.querySelectorAll('#exportPop .menu-item').length, has: !!document.querySelector('#exportPop [data-exp="report"]') }));
+  ok('导出菜单含打印报告版', rpMenu.items === 6 && rpMenu.has, 'items=' + rpMenu.items);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.TDX_PRINT.build());
+  await page.waitForTimeout(300);
+  const rpHead = await page.evaluate(() => ({ kpis: document.querySelectorAll('#printHead .tdx-pr-kpi').length, tables: document.querySelectorAll('#printHead table.tdx-pr-tbl').length, title: (document.querySelector('#printHead .tdx-pr-title') || {}).textContent || '' }));
+  ok('打印报告头生成', rpHead.kpis === 7 && rpHead.tables === 2 && /Token 消耗报告/.test(rpHead.title), JSON.stringify(rpHead));
+  await page.emulateMedia({ media: 'print' });
+  const printHidden = await page.evaluate(() => ({ tip: getComputedStyle(document.getElementById('tip')).display, crumb: getComputedStyle(document.getElementById('crumb')).display }));
+  await page.emulateMedia({ media: 'screen' });
+  ok('打印隐藏悬浮 tooltip 与面包屑', printHidden.tip === 'none' && printHidden.crumb === 'none', JSON.stringify(printHidden));
+
+  // popover mutual exclusion + Esc scoping
+  await page.click('#viewsBtn');
+  await page.waitForTimeout(200);
+  await page.click('#exportBtn');
+  await page.waitForTimeout(200);
+  const mutex = await page.evaluate(() => ({ views: document.getElementById('viewsPop').hidden, exp: !document.getElementById('exportPop').hidden }));
+  ok('弹层互斥（打开导出关闭视图弹层）', mutex.views && mutex.exp, JSON.stringify(mutex));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  ok('Esc 仅关闭导出弹层', await page.evaluate(() => document.getElementById('exportPop').hidden));
+
+  await page.locator('.wcard').first().click();
+  await page.waitForTimeout(300);
+  await page.click('#viewsBtn');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const escState = await page.evaluate(() => ({ views: document.getElementById('viewsPop').hidden, crumb: document.getElementById('crumb').classList.contains('on'), ws: TD.state.ws }));
+  ok('Esc 关闭视图弹层且保留工作空间下钻', escState.views && escState.crumb && escState.ws !== null, JSON.stringify(escState));
+  await page.click('#crumb [data-a="root"]');
+  await page.waitForTimeout(300);
+
   /* ---------- 8. mobile ---------- */
   console.log('\n=== 移动端 ===');
   const mctx = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -435,6 +596,12 @@ function ok(name, cond, extra) {
   ok('移动端 KPI 7 张', mobile.kpis === 7);
   ok('移动端热力图按小时（24 格/行）', mobile.heat > 0 && mobile.heatPerRow === 24, 'cells=' + mobile.heatPerRow);
   ok('移动端日期输入可读宽度', mobile.dateW >= 110, 'w=' + mobile.dateW.toFixed(0));
+  await mp.click('#exportBtn');
+  await mp.waitForTimeout(250);
+  const mobPop = await mp.evaluate(() => { const r = document.querySelector('#exportPop').getBoundingClientRect(); return { x: Math.round(r.x), right: Math.round(r.right), w: innerWidth, items: document.querySelectorAll('#exportPop .menu-item').length }; });
+  ok('移动端导出弹层不越界', mobPop.items === 6 && mobPop.x >= 0 && mobPop.right <= mobPop.w + 1, JSON.stringify(mobPop));
+  await mp.keyboard.press('Escape');
+  await mp.waitForTimeout(200);
   if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-light.png'), fullPage: true });
   // touch tooltip
   await mp.locator('.hcell').nth(20).tap();
@@ -447,6 +614,20 @@ function ok(name, cond, extra) {
     await mp.screenshot({ path: path.join(SHOTS, 'mobile-dark.png'), fullPage: true });
   }
   ok('移动端无 JS 异常', merr.length === 0, merr.slice(0, 3).join(' | '));
+
+  // ultra-narrow 320px: topbar must not overflow
+  const nctx = await browser.newContext({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true });
+  const np = await nctx.newPage();
+  await np.goto(target, { waitUntil: 'load', timeout: 120000 });
+  await np.waitForFunction(() => document.querySelectorAll('#kpis .kpi').length === 7, null, { timeout: 60000 }).catch(() => {});
+  await np.waitForTimeout(800);
+  const narrow = await np.evaluate(() => ({
+    ov: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    barRight: document.querySelector('.macos-trailing').getBoundingClientRect().right,
+    vw: innerWidth,
+  }));
+  ok('超窄屏 320px 无横向溢出', narrow.ov <= 0 && narrow.barRight <= narrow.vw + 1, JSON.stringify(narrow));
+  await nctx.close();
 
   ok('桌面端无 JS 异常', errors.length === 0, errors.slice(0, 3).join(' | '));
 

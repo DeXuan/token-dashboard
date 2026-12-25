@@ -9,6 +9,7 @@
       覆盖看板自带的玻璃拟态与设计令牌。看板自带完整主题系统，不依赖该样式表。 */
 (function () {
   window.__v2ReadInited = 1; window.__v2DarkFix = 1; window.__v2gf = 1;
+  window.__TDF_HASH = location.hash;   // 首屏 hash 捕获（家族合并等扩展需要在核心 syncHash 前读取）
   var RE = /v2-theme-layer\.css/;
   function kill(n) {
     if (n && n.nodeType === 1 && n.tagName === 'LINK' && RE.test(n.getAttribute('href') || '')) n.remove();
@@ -313,7 +314,7 @@ body.td-app .v2-share-fb{display:none!important}
 }
 
 /* ============================================================
-   v2.1 · KPI trend, insights, filters, cost & model table
+   v2.2 · KPI trend, insights, filters, cost & model table, family/compare/brush/views/density/print/price
    ============================================================ */
 .kpi .krow{display:flex;justify-content:space-between;gap:6px;align-items:center}
 .kpi .d{font-size:9.5px;font-weight:650;padding:1px 5px;border-radius:999px;background:var(--row);color:var(--t3);white-space:nowrap;flex:none}
@@ -342,6 +343,7 @@ body.dark .kpi .d.up,body.dark .kpi .d.down{color:var(--accent)}
 .mf-caret{font-size:9px;color:var(--t4)}
 .popover{position:absolute;right:0;top:calc(100% + 6px);z-index:120;width:282px;background:var(--card);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--border2);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px}
 .popover[hidden]{display:none}
+.pop-fixed{position:fixed;left:50%;right:auto;top:12px;transform:translateX(-50%);width:min(320px,92vw);max-height:calc(100vh - 60px);overflow:auto;z-index:400}
 .pop-head{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .pop-head strong{font-size:12px;color:var(--t1)}
 .pop-head input{border:1px solid var(--border2);border-radius:7px;padding:3px 7px;font-size:11px;background:var(--card2);color:var(--t1);outline:none;width:138px}
@@ -456,8 +458,7 @@ table.mt tr:hover td{background:var(--hover)}
   .macos-bar{height:42px;margin:0 -10px 12px;padding:0 10px;border-radius:14px 14px 0 0;grid-template-columns:auto 1fr auto}
   .macos-title{justify-self:center;font-size:12.5px}
   .macos-trailing .upd{font-size:9.5px}
-  .macos-trailing .back{display:none}
-  .toolbar h1{font-size:18px}
+  .macos-trailing .back{display:none}  .toolbar h1{font-size:18px}
   .toolbar .sub{font-size:10.5px}
   .card{padding:12px 12px;border-radius:12px}
   .card-head h2{font-size:12.5px}
@@ -505,6 +506,11 @@ table.mt tr:hover td{background:var(--hover)}
   .datepick{min-width:0}
   .top-cards{grid-template-columns:1fr}
 }
+@media (max-width:360px){
+  /* 超窄屏：时间戳隐藏，避免右上角把窗口撑出横向滚动 */
+  .macos-trailing .upd{display:none}
+  .macos-bar{grid-template-columns:auto 1fr auto}
+}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
@@ -514,6 +520,633 @@ table.mt tr:hover td{background:var(--hover)}
   .macos-window{box-shadow:none;border:0;max-width:none;margin:0;padding:0}
   .card{break-inside:avoid;box-shadow:none}
 }
+
+/* ================= v2.2 feature styles ================= */
+
+/* ---- density ---- */
+/* Token Dashboard · 密度切换 (density) — 样式覆盖
+ * 仅在 body.dense 下收紧间距；不改核心规则，不写死颜色。
+ * 全部使用模板已有的间距/字号，保持深浅色一致（颜色不受影响）。
+ * 约束：字号 ≥11px；按钮点击区 ≥28px（#densBtn 复用 .icon-btn 29×29）；图表高度不变。
+ */
+
+/* ============ 桌面（默认） ============ */
+body.dense .macos-window{margin:16px auto;padding:0 16px 22px}
+/* 顶部栏的负外边距需与窗口水平内边距保持一致，否则会溢出 */
+body.dense .macos-bar{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+body.dense .toolbar{gap:10px;margin-bottom:12px}
+body.dense .grid{gap:10px}
+body.dense .card{padding:12px 14px}
+body.dense .card-head{margin-bottom:8px;min-height:20px}
+body.dense .kpi{padding:9px 11px 8px}
+body.dense .kpi .v{font-size:20px}
+body.dense .insights{gap:7px;margin:-2px 0 12px}
+body.dense .wcard{padding:5px 2px;line-height:1.3}
+body.dense .panel-scroll{padding:3px 8px}
+body.dense .md-row{padding:4px 2px}
+body.dense table.rt th{padding:5px}
+body.dense table.rt td{padding:4px 6px}
+body.dense .cost-box{padding:8px 10px}
+
+/* 密度切换按钮的按下态（与 #priceBtn.on / .fam-btn 一致） */
+#densBtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent2);border-color:rgba(10,132,255,.42)}
+body.dark #densBtn[aria-pressed="true"]{color:var(--accent)}
+
+/* ============ ≤900px ============ */
+@media (max-width:900px){
+  body.dense .macos-window{margin:10px;padding:0 12px 16px}
+  body.dense .macos-bar{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+  body.dense .kpi{padding:8px 10px}
+  body.dense .kpi .v{font-size:19px}
+  body.dense .card{padding:11px 12px}
+}
+
+/* ============ ≤700px ============ */
+@media (max-width:700px){
+  body.dense .macos-window{margin:6px;padding:0 9px 14px}
+  body.dense .macos-bar{margin-left:-9px;margin-right:-9px;padding-left:9px;padding-right:9px}
+  body.dense .card{padding:10px 11px}
+  body.dense .panel-scroll{padding:3px 7px}
+  body.dense .md-row{padding:5px 2px}
+  body.dense .cost-box{padding:7px 9px}
+}
+
+/* ============ ≤430px（窄屏保持可读、不溢出） ============ */
+@media (max-width:430px){
+  body.dense .macos-window{margin:4px;padding:0 7px 10px}
+  body.dense .macos-bar{margin-left:-7px;margin-right:-7px;padding-left:7px;padding-right:7px}
+  body.dense .kpi{padding:7px 9px}
+  body.dense .kpi .v{font-size:17px}
+  body.dense .insight{padding:7px 8px}
+}
+
+
+/* ---- family ---- */
+/* ============================================================
+ * 功能模块：模型家族合并 · 样式（只用模板 CSS 变量，自动适配 body.dark）
+ * ============================================================ */
+.fam-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 29px;
+}
+.fam-btn .fam-ico {
+  font-size: 12px;
+  line-height: 1;
+  opacity: .82;
+}
+.fam-btn[aria-pressed="true"] .fam-ico {
+  opacity: 1;
+}
+.fam-btn .fam-lbl {
+  line-height: 1;
+}
+.fam-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent2);
+  border-color: rgba(10, 132, 255, .42);
+}
+body.dark .fam-btn[aria-pressed="true"] { color: var(--accent); }
+
+/* 移动端：保持紧凑（图标化），不产生横向溢出 */
+@media (max-width: 430px) {
+  .fam-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .fam-btn .fam-lbl { display: none; }
+}
+
+
+/* ---- ws-compare ---- */
+/* ws-compare · 工作空间周期对比标记
+ * 仅用模板 CSS 变量，自动适配 body.dark；移动端 430px 不溢出。 */
+
+.wc-delta {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: 1px;
+  font-variant-numeric: tabular-nums;
+  background: var(--empty);
+  color: var(--t3);
+}
+
+/* 增长：暖色；浅色主题用更深琥珀保证 10px 小字 ≥4.5:1 对比度 */
+.wc-delta.up {
+  color: #9a5b00;
+  background: var(--empty);
+}
+
+/* 下降：绿色；浅色主题用深绿 */
+.wc-delta.down {
+  color: #1e7d34;
+  background: var(--empty);
+}
+
+/* 持平：中性灰（--t3） */
+.wc-delta.flat {
+  color: var(--t3);
+  background: var(--empty);
+}
+
+/* 深色模式：恢复亮色文本 + 半透明底纹 */
+body.dark .wc-delta.up {
+  color: var(--warm);
+  background: rgba(255, 179, 64, .16);
+}
+body.dark .wc-delta.down {
+  color: var(--green);
+  background: rgba(76, 217, 100, .14);
+}
+
+/* 移动端 430px：略增字号可读，收紧左间距避免换行溢出 */
+@media (max-width: 430px) {
+  .wc-delta {
+    font-size: 10.5px;
+    margin-left: 5px;
+  }
+}
+
+
+/* ---- brush ---- */
+/* 时间刷选 (brush) —— 仅使用模板 CSS 变量，自动适配 body.dark */
+#dmSvg.tdx-brushable { cursor: crosshair; touch-action: pan-y; }
+#dmSvg .tdx-brush-sel {
+  fill: var(--accent);
+  fill-opacity: .12;
+  stroke: var(--accent);
+  stroke-opacity: .55;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+
+/* ---- saved-views ---- */
+/* saved-views — 保存的视图 样式（仅用模板 CSS 变量，自动适配 body.dark） */
+
+.tdx-views-wrap { position: relative; }
+
+.tdx-views-pop {
+  width: min(320px, 92vw);
+  padding: 10px;
+  gap: 9px;
+}
+
+.tdx-views-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tdx-views-head strong {
+  font-size: 12px;
+  color: var(--t1);
+  font-weight: 650;
+}
+.tdx-views-x {
+  border: 0;
+  background: transparent;
+  color: var(--t3);
+  font-size: 16px;
+  line-height: 1;
+  padding: 1px 5px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex: none;
+}
+.tdx-views-x:hover { color: var(--t1); background: var(--hover); }
+
+.tdx-views-save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tdx-views-save input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  background: var(--card2);
+  color: var(--t1);
+  outline: none;
+}
+.tdx-views-save input::placeholder { color: var(--t4); }
+.tdx-views-save input:focus { border-color: var(--accent); }
+.tdx-views-save .tdx-view-savebtn {
+  flex: none;
+  white-space: nowrap;
+  padding: 4px 9px;
+}
+
+.tdx-views-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 300px;
+  overflow: auto;
+}
+
+.tdx-views-empty {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--t3);
+  text-align: center;
+  padding: 9px 8px;
+  background: var(--empty);
+  border-radius: 8px;
+}
+
+.tdx-view-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card2);
+  border: 1px solid var(--border3);
+  border-radius: 8px;
+  padding: 2px;
+}
+.tdx-view-item:hover { border-color: var(--border2); }
+
+.tdx-view-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: inherit;
+}
+.tdx-view-main:hover { background: var(--hover); }
+
+.tdx-view-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t1);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tdx-view-meta {
+  font-size: 10px;
+  color: var(--t3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tdx-view-del {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--t3);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.tdx-view-del:hover { color: var(--red); background: var(--empty); }
+
+/* 深色模式：变量已自动适配，这里仅补充空态/分隔的柔和边界 */
+body.dark .tdx-views-empty { background: var(--card2); }
+body.dark .tdx-view-item { background: var(--row); }
+
+/* 窄屏定位由核心 .pop-fixed 统一处理（互斥 + 视口内固定），此处不再覆盖 */
+
+/* 移动端 430px：缩减内距，保存行换行，列表可滚动 */
+@media (max-width: 430px) {
+  .tdx-views-pop { padding: 9px; }
+  .tdx-views-list { max-height: 46vh; }
+  .tdx-views-save { flex-wrap: wrap; }
+  .tdx-views-save input { flex: 1 1 100%; }
+  .tdx-views-save .tdx-view-savebtn { flex: 1 1 auto; }
+}
+
+
+/* ---- print-report ---- */
+/* ============================================================
+   print-report · 打印报告版
+   只用模板 CSS 变量；屏幕隐藏 #printHead，仅打印时呈现
+   ============================================================ */
+
+/* 屏幕下隐藏报告头，避免影响日常看板 */
+#printHead{display:none}
+
+/* 报告头（打印时展示；样式全部走模板变量，打印时被浅色覆盖） */
+#printHead .tdx-pr-head{margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)}
+#printHead .tdx-pr-title{font-size:20px;font-weight:700;color:var(--t1);letter-spacing:-.02em;margin:0;line-height:1.2}
+#printHead .tdx-pr-sub{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:11px;color:var(--t2)}
+#printHead .tdx-pr-sub span{white-space:nowrap}
+#printHead .tdx-pr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#printHead .tdx-pr-kpi{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--card2);min-width:0}
+#printHead .tdx-pr-k{font-size:10.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#printHead .tdx-pr-v{font-size:16px;font-weight:700;color:var(--t1);margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.15}
+#printHead .tdx-pr-tables{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+#printHead .tdx-pr-block{min-width:0}
+#printHead .tdx-pr-block h2{font-size:12px;font-weight:650;color:var(--t2);margin:0 0 6px}
+#printHead table.tdx-pr-tbl{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}
+#printHead table.tdx-pr-tbl th{text-align:right;color:var(--t3);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+#printHead table.tdx-pr-tbl th:first-child,#printHead table.tdx-pr-tbl td:first-child{text-align:left}
+#printHead table.tdx-pr-tbl td{padding:4px 6px;border-bottom:1px solid var(--border3);color:var(--t1);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#printHead table.tdx-pr-tbl tr:last-child td{border-bottom:0}
+#printHead .tdx-pr-empty{font-size:11px;color:var(--t3);padding:6px 2px}
+#printHead .tdx-pr-foot{margin-top:14px;font-size:10px;color:var(--t3);border-top:1px solid var(--border3);padding-top:6px}
+
+/* 注入的菜单项不破坏布局 */
+#exportPop [data-exp="report"]{white-space:nowrap}
+
+/* 窄屏（430px）：报告头两列/单列，避免溢出 */
+@media (max-width:430px){
+  #printHead .tdx-pr-title{font-size:17px}
+  #printHead .tdx-pr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #printHead .tdx-pr-tables{grid-template-columns:1fr;gap:10px}
+  #printHead .tdx-pr-v{font-size:14px}
+}
+
+/* ============================================================
+   打印：A4 版式，强制浅色（深色模式同样白底黑字）
+   ============================================================ */
+@media print{
+  /* 覆写变量，令全部卡片/文本落到浅色高对比 */
+  html,html[data-theme="dark"]{background:#fff!important}
+  body,body.dark{
+    --bg1:#fff;--bg2:#fff;--bg3:#fff;--win:#fff;
+    --card:#fff;--card2:#fff;
+    --t1:#111;--t2:#333;--t3:#555;--t4:#666;--t5:#666;
+    --border:#d8dde4;--border2:#c9cfd7;--border3:#e3e7ec;
+    --row:#f4f6f9;--hover:#f4f6f9;--empty:#f0f2f5;
+    --accent:#0a66cc;--accent2:#0055a8;--accent-soft:rgba(10,102,204,.10);
+    --warm:#b26b00;--red:#c0392b;--green:#1e7d34;
+    background:#fff!important;color:#111!important;
+    color-scheme:light!important;
+  }
+
+  @page{size:A4;margin:12mm}
+
+  /* 隐藏窗口装饰、工具栏、页脚、面板工具、视图操作、全部按钮类弹层与 toast；
+     报告头已含 7 项 KPI，常规 KPI 行不重复打印 */
+  .macos-bar,
+  .toolbar,
+  .footer,
+  .panel-tools,
+  .view-actions,
+  .popover,
+  .modal,
+  #tdToast,
+  #boot,
+  .kpis,
+  .theme-btn,
+  #tip,
+  .crumb{display:none!important}
+
+  /* 打印时去掉交互控件：分段按钮 / 下拉 / 输入框 */
+  .seg,select,input{display:none!important}
+
+  /* 洞察条保留但只读（不可点） */
+  .insights{pointer-events:none!important}
+
+  /* 列表里的「显示更多」按钮在打印时无意义 */
+  .more-row{display:none!important}
+
+  /* 窗口去阴影/边框/最大宽，铺满纸张 */
+  .macos-window{
+    box-shadow:none!important;border:0!important;border-radius:0!important;
+    max-width:none!important;margin:0!important;padding:0!important;
+    background:#fff!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+
+  /* 卡片去阴影、避免跨页断裂、白底 */
+  .card,.kpi{
+    box-shadow:none!important;
+    background:#fff!important;
+    border:1px solid var(--border)!important;
+    break-inside:avoid;page-break-inside:avoid;
+  }
+  .card{color:#111!important}
+
+  /* 主栅格：单列（宽图表在 A4 更易读），卡片占满整行 */
+  .grid{grid-template-columns:1fr!important;gap:10px!important}
+  .grid>*{grid-column:1/-1!important}
+
+  /* KPI 行与洞察条：7 列可换行 => 4 列，超出的自然换到下一行 */
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;break-inside:avoid}
+  .insights{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;break-inside:avoid}
+
+  /* 图表 SVG 控制高度，防止单图跨页 */
+  svg{max-height:300px!important}
+  .heat-wrap{max-height:none!important;overflow:visible!important}
+
+  /* 放开内部滚动容器并取消最小列宽，避免打印时内容被裁切 */
+  .panel-scroll,.rt-wrap,.mt-wrap{max-height:none!important;overflow:visible!important}
+  table.mt,table.rt{min-width:0!important;width:100%!important}
+
+  /* 报告头在打印时呈现 */
+  #printHead{display:block!important}
+  #printHead .tdx-pr-head{break-after:avoid;page-break-after:avoid}
+  #printHead .tdx-pr-block{break-inside:avoid;page-break-inside:avoid}
+}
+
+
+/* ---- price-editor ---- */
+/* ============================================================
+   可编辑牌价（price-editor）样式
+   只使用模板 CSS 变量，自动适配 body.dark 与 430px
+   ============================================================ */
+
+/* 工具栏入口按钮：复用 .icon-btn，自定义牌价时高亮 */
+#priceBtn.on {
+  background: var(--accent-soft);
+  color: var(--accent2);
+  border-color: rgba(10, 132, 255, .42);
+  font-weight: 700;
+}
+body.dark #priceBtn.on { color: var(--accent); }
+
+/* 模态盒：加宽到 min(720px,94vw) */
+.px-box { width: min(720px, 94vw); }
+
+.px-sub {
+  font-size: 11px;
+  color: var(--t3);
+  margin: -2px 0 10px;
+  line-height: 1.5;
+}
+
+.px-search {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  background: var(--card2);
+  color: var(--t1);
+  font-size: 12px;
+  padding: 7px 11px;
+  outline: none;
+  margin-bottom: 10px;
+}
+.px-search:focus { border-color: var(--accent); }
+
+/* 表头与行共用同一列网格，保证对齐 */
+.px-head,
+.px-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 84px 84px;
+  gap: 8px;
+  align-items: center;
+}
+.px-head {
+  font-size: 10.5px;
+  color: var(--t3);
+  padding: 0 2px 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+  text-align: right;
+}
+.px-head span:first-child { text-align: left; }
+
+.px-body {
+  max-height: 52vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.px-row {
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--row);
+}
+.px-row:last-child { border-bottom: 0; }
+
+.px-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--t1);
+}
+.px-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.px-mname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.px-tok {
+  font-size: 10px;
+  color: var(--t3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.px-in {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: var(--card2);
+  color: var(--t1);
+  font-size: 12px;
+  padding: 5px 7px;
+  text-align: right;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.px-in:focus { border-color: var(--accent); background: var(--accent-soft); }
+.px-in::-webkit-outer-spin-button,
+.px-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.px-in { -moz-appearance: textfield; appearance: textfield; }
+
+.px-empty {
+  font-size: 12px;
+  color: var(--t3);
+  padding: 20px 0;
+  text-align: center;
+}
+
+.px-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.px-hint {
+  font-size: 10px;
+  color: var(--t3);
+  flex: 1 1 160px;
+  min-width: 0;
+  line-height: 1.4;
+}
+.px-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.px-save {
+  background: var(--accent-soft);
+  color: var(--accent2);
+  border-color: rgba(10, 132, 255, .4);
+  font-weight: 600;
+}
+body.dark .px-save { color: var(--accent); }
+
+/* 移动端：收窄数字列，保证 430px 不横向溢出 */
+@media (max-width: 560px) {
+  .px-head,
+  .px-row { grid-template-columns: minmax(0, 1fr) 64px 64px 64px; gap: 5px; }
+  .px-in { padding: 5px 5px; font-size: 11.5px; }
+  .px-head { font-size: 10px; }
+  .px-body { max-height: 46vh; }
+}
+@media (max-width: 430px) {
+  .px-head,
+  .px-row { grid-template-columns: minmax(0, 1fr) 56px 56px 56px; gap: 4px; }
+  .px-tok { display: none; }
+  .px-name { font-size: 11.5px; }
+  .px-in { padding: 5px 4px; font-size: 11px; }
+  .px-actions { width: 100%; justify-content: flex-end; }
+}
+
 </style>
 </head>
 <body class="td-app">
@@ -641,7 +1274,7 @@ table.mt tr:hover td{background:var(--hover)}
 
   <div class="footer">
     <span>数据源：~/.workbuddy/projects/**/*.jsonl · 请求级真实 usage · 金额按牌价估算</span>
-    <span>生成器 <code>token-dashboard v2.1</code> · <span id="footGen">—</span></span>
+    <span>生成器 <code>token-dashboard v2.2</code> · <span id="footGen">—</span></span>
   </div>
 </div>
 
@@ -654,7 +1287,10 @@ table.mt tr:hover td{background:var(--hover)}
     <div class="modal-body">
       <div class="kb-row"><span>聚焦搜索工作空间 / 会话</span><kbd>/</kbd></div>
       <div class="kb-row"><span>切换浅色 / 深色主题</span><kbd>T</kbd></div>
+      <div class="kb-row"><span>切换紧凑 / 舒适密度</span><kbd>D</kbd></div>
       <div class="kb-row"><span>切换时间范围 1 / 3 / 7 / 30 天</span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></div>
+      <div class="kb-row"><span>模型家族合并（工具栏「按模型」）</span><kbd>⊙</kbd> <kbd>⧉</kbd></div>
+      <div class="kb-row"><span>在每日用量图上按住拖拽，框选日期区间</span></div>
       <div class="kb-row"><span>打开命令面板</span><kbd>Ctrl / ⌘</kbd> <kbd>K</kbd></div>
       <div class="kb-row"><span>返回上一级 / 关闭弹层</span><kbd>Esc</kbd></div>
       <div class="kb-row"><span>打开本帮助</span><kbd>?</kbd></div>
@@ -832,6 +1468,7 @@ table.mt tr:hover td{background:var(--hover)}
     mdTab: 'dist', mtSort: 'tt', mtAll: false, dailyMode: 'day'
   };
   var AGG = null, LAST = null;
+  var ORIG = D;                       // 原始解码数据（家族合并等视图不会覆盖它）
   var genMs = D.genMs || Date.now();
   var cut = function () { return state.win ? genMs - state.win * 86400e3 : (state.customStart ? state.customStart * 60000 : 0); };
   var cutHi = function () { return (!state.win && state.customEnd) ? state.customEnd * 60000 : Infinity; };
@@ -847,7 +1484,9 @@ table.mt tr:hover td{background:var(--hover)}
   }
   if (!isFinite(DATA_MIN)) { DATA_MIN = genMs - 30 * 86400e3; DATA_MAX = genMs; }
 
-  function priceOf(name) {
+  var PRICE_OVERRIDES = {};
+  try { PRICE_OVERRIDES = JSON.parse(localStorage.getItem('td_prices') || '{}') || {}; } catch (e) {}
+  function basePriceOf(name) {
     var n = String(name || '').toLowerCase();
     var PRICE = {
       'deepseek-v4-flash': [1, 4, 0.2], 'deepseek-v4-pro': [2, 8, 0.5], 'deepseek': [2, 8, 0.5],
@@ -858,9 +1497,24 @@ table.mt tr:hover td{background:var(--hover)}
     for (var k in PRICE) if (n.indexOf(k) === 0) return PRICE[k];
     return [2, 8, 0.4];
   }
-  var MP = D.models.map(priceOf);
+  function priceOf(name) {
+    var raw = String(name || '');
+    var ov = PRICE_OVERRIDES[raw] || PRICE_OVERRIDES[raw.toLowerCase()];
+    if (ov && ov.length === 3) return [+ov[0] || 0, +ov[1] || 0, +ov[2] || 0];
+    return basePriceOf(raw);
+  }
+  var MP_RAW = D.models.map(priceOf);   // 原始模型牌价（按行计价始终用它）
+  var MP = MP_RAW;
+  function priceOfIdx(i) {
+    if (D && D.priceTable && D.priceTable[i]) return D.priceTable[i];
+    return priceOf(D.models[i]);
+  }
+  function rowPriceOf(r) {
+    if (r[7] != null && MP_RAW[r[7]]) return MP_RAW[r[7]];
+    return MP[r[1]] || [2, 8, 0.4];
+  }
   function rowCostOf(r) {
-    var pp = MP[r[1]] || [2, 8, 0.4];
+    var pp = rowPriceOf(r);
     var cht = Math.max(0, Math.min(r[5], r[3]));
     var cwt = Math.max(0, Math.min(r[6] || 0, r[3] - cht));
     return (cht * pp[2] + cwt * 1.25 * pp[0] + (r[3] - cht - cwt) * pp[0] + r[4] * pp[1]) / 1e6;
@@ -888,7 +1542,7 @@ table.mt tr:hover td{background:var(--hover)}
         var d = hm(r[0]), dk = fdateFull(d), hh = d.getHours(), dow = (d.getDay() + 6) % 7;
         var day = daily[dk];
         if (!day) { day = daily[dk] = { h: new Array(24).fill(0), hh: new Array(72).fill(0), nh: new Array(24).fill(0), nhh: new Array(72).fill(0), costH: new Array(24).fill(0), costHH: new Array(72).fill(0), tt: 0, n: 0, inp: 0, out: 0, cacheRead: 0, cacheWrite: 0, cost: 0, sess: {} }; }
-        var pp = MP[mi] || [2, 8, 0.4];
+        var pp = r[7] != null ? (MP_RAW[r[7]] || MP[mi] || [2, 8, 0.4]) : (MP[mi] || [2, 8, 0.4]);
         var cht = Math.max(0, Math.min(r[5], r[3]));
         var cwt = Math.max(0, Math.min(r[6] || 0, r[3] - cht));
         var rowCost = (cht * pp[2] + cwt * 1.25 * pp[0] + (r[3] - cht - cwt) * pp[0] + r[4] * pp[1]) / 1e6;
@@ -945,6 +1599,32 @@ table.mt tr:hover td{background:var(--hover)}
     A.prev = aggregateRange(c - len, c, state.modelSet);
     return A;
   }
+  /* 视图数据切换（模型家族合并等扩展用）：D 可替换为派生数据集，ORIG 始终保留原始数据 */
+  function setDataset(nd, skipRender) {
+    D = nd || ORIG;
+    MP = D.models.map(function (m, i) { return (D.priceTable && D.priceTable[i]) || priceOf(m); });
+    DATA_MIN = Infinity; DATA_MAX = -Infinity;
+    for (var si = 0; si < D.sess.length; si++) {
+      var rr = D.sess[si].r || [];
+      for (var ri = 0; ri < rr.length; ri++) {
+        var t = rr[ri][0] * 60000;
+        if (t < DATA_MIN) DATA_MIN = t;
+        if (t > DATA_MAX) DATA_MAX = t;
+      }
+    }
+    if (!isFinite(DATA_MIN)) { DATA_MIN = genMs - 30 * 86400e3; DATA_MAX = genMs; }
+    monthSpend.cache = null;
+    AGG = null; LAST = null;
+    if (!skipRender) renderAll();
+  }
+  /* 牌价修改后重建价格表并重算（原价表 MP_RAW 保持不变，保证历史成本口径） */
+  function rebuildPrices() {
+    try { PRICE_OVERRIDES = JSON.parse(localStorage.getItem('td_prices') || '{}') || {}; } catch (e) { PRICE_OVERRIDES = {}; }
+    MP_RAW = ORIG.models.map(priceOf);
+    MP = D.models.map(function (m, i) { return (D.priceTable && D.priceTable[i]) || priceOf(m); });
+    monthSpend.cache = null;
+    if (AGG) renderAll();
+  }
 
   /* ---------------- header / range ---------------- */
   function rangeDates() {
@@ -980,7 +1660,10 @@ table.mt tr:hover td{background:var(--hover)}
     if (!sv && !ev) { setPreset(30); return; }
     var s = sv ? new Date(sv + 'T00:00:00').getTime() : DATA_MIN;
     var e = ev ? new Date(ev + 'T00:00:00').getTime() + 86400e3 : DATA_MAX + 1;
-    if (e <= s) e = s + 86400e3;
+    /* 钳制到数据真实范围，避免页头/打印区间与实际聚合窗口不一致 */
+    if (isFinite(s)) s = Math.max(s, DATA_MIN);
+    if (isFinite(e)) e = Math.min(e, DATA_MAX + 1);
+    if (!(e > s)) { s = DATA_MIN; e = DATA_MAX + 1; }
     state.win = 0;
     state.customStart = Math.round(s / 60000);
     state.customEnd = Math.round(e / 60000);
@@ -1367,7 +2050,7 @@ table.mt tr:hover td{background:var(--hover)}
     var body = shown.map(function (r) {
       var prev = pm ? pm[r.mi].tt : 0;
       var d = deltaInfo(r.tt, prev, 'neutral');
-      var pp = priceOf(D.models[r.mi]);
+      var pp = priceOfIdx(r.mi);
       return '<tr><td><span class="mt-dot" style="background:' + colorOf(r.mi) + '"></span>' + esc(D.models[r.mi]) + '</td><td>' + nf(r.n) + '</td><td>' + fmt(r.tt) + '</td><td>' + r.share.toFixed(1) + '%</td><td class="mt-delta ' + d.c + '">' + esc(d.t) + '</td><td>' + r.ch.toFixed(1) + '%</td><td>' + moneyStr(r.cost) + '</td><td class="mt-price" title="牌价（元/百万 token）：输入 ' + pp[0] + ' / 输出 ' + pp[1] + ' / 缓存命中 ' + pp[2] + '">¥' + pp[0] + '/' + pp[1] + '</td><td>' + r.days + '</td><td><span class="mt-spark">' + sparkSvg(r.daily, colorOf(r.mi)) + '</span></td></tr>';
     }).join('');
     el.innerHTML = '<div class="mt-wrap"><table class="mt"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
@@ -1578,7 +2261,7 @@ table.mt tr:hover td{background:var(--hover)}
     }
     models.sort(function (a, b) { return b.tokens - a.tokens; });
     var obj = {
-      generator: 'token-dashboard v2.1', generatedAt: D.gen, range: { from: fdateFull(rd.lo), to: fdateFull(rd.up), days: A.days },
+      generator: 'token-dashboard v2.2', generatedAt: D.gen, range: { from: fdateFull(rd.lo), to: fdateFull(rd.up), days: A.days },
       filters: { models: state.modelSet ? state.modelSet.map(function (i) { return D.models[i]; }) : null, heatMode: state.heatMode, heatMetric: state.heatMetric },
       kpis: { totalTokens: A.tot, avgPerDay: Math.round(A.tot / (A.days || 1)), sessions: A.nsess, turns: A.turns, inputTokens: A.inp, outputTokens: A.out, cacheRead: A.ch, cacheWrite: A.cw, cacheHitRatePct: +(A.inp ? A.ch / A.inp * 100 : 0).toFixed(2), cacheSavedCNY: +A.cacheSaved.toFixed(4), estimatedCostCNY: +A.cost.toFixed(4), note: '按牌价估算，不代表实际账单' },
       models: models,
@@ -1643,6 +2326,12 @@ table.mt tr:hover td{background:var(--hover)}
       { t: '复制文字摘要', k: '', run: copySummary },
       { t: '复制当前视图链接', k: '', run: copyLink },
       { t: '跳到成本与缓存', k: '', run: function () { var c = $('#costCard'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+      { t: '模型家族合并：开启', k: '', run: function () { if (window.TD_FAMILY) TD_FAMILY.set(true); } },
+      { t: '模型家族合并：关闭', k: '', run: function () { if (window.TD_FAMILY) TD_FAMILY.set(false); } },
+      { t: '切换紧凑 / 舒适密度', k: 'D', run: function () { if (window.TD_DENSITY) TD_DENSITY.set(!TD_DENSITY.get()); } },
+      { t: '保存当前视图', k: '', run: function () { var b = $('#viewsBtn'); if (b) b.click(); } },
+      { t: '编辑模型牌价', k: '', run: function () { var b = $('#priceBtn'); if (b) b.click(); } },
+      { t: '打印报告版', k: '', run: function () { if (window.TDX_PRINT) TDX_PRINT.print(); else window.print(); } },
       { t: '打开快捷键帮助', k: '?', run: function () { openHelp(true); } }
     ];
   }
@@ -1689,26 +2378,35 @@ table.mt tr:hover td{background:var(--hover)}
     if (state.modelSet) p.push('m=' + state.modelSet.map(function (i) { return encodeURIComponent(D.models[i]); }).join(','));
     if (state.heatMode !== 'date') p.push('hv=' + state.heatMode);
     if (state.heatMetric !== 'token') p.push('hm=' + state.heatMetric);
+    if (state.familyMode) p.push('fam=1');
+    else if (p.length) p.push('fam=0');
     if (state.ws !== null) p.push('ws=' + encodeURIComponent(D.ws[state.ws]));
     var h = p.join('&');
     if (location.hash.slice(1) !== h) { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} }
   }
   function readHash() {
     var h = location.hash.slice(1); if (!h) return;
+    state._hashM = null; state._hashWs = null;
     var dec = function (s) { try { return decodeURIComponent(s); } catch (e) { return s; } };
     var q = {}; h.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1); });
     if (q.w && [1, 3, 7, 30, 90].indexOf(+q.w) >= 0) { state.win = +q.w; state.customStart = 0; state.customEnd = 0; }
     else if (q.s) {
       var s = new Date(dec(q.s) + 'T00:00:00').getTime(), e = q.e ? new Date(dec(q.e) + 'T00:00:00').getTime() + 86400e3 : DATA_MAX + 1;
-      if (isFinite(s) && e > s) { state.win = 0; state.customStart = Math.round(s / 60000); state.customEnd = Math.round(e / 60000); }
+      /* 钳制到数据真实范围（越界链接/旧视图不应造成聚合窗与展示区间不一致） */
+      if (isFinite(s)) s = Math.max(s, DATA_MIN);
+      if (isFinite(e)) e = Math.min(e, DATA_MAX + 1);
+      if (!(e > s)) { s = DATA_MIN; e = DATA_MAX + 1; }
+      state.win = 0; state.customStart = Math.round(s / 60000); state.customEnd = Math.round(e / 60000);
     }
     if (q.m) {
+      state._hashM = q.m;
       var arr = q.m.split(',').map(function (x) { return D.models.indexOf(dec(x)); }).filter(function (x) { return x >= 0; });
       if (arr.length) state.modelSet = arr;
     }
     if (q.hv === 'week') state.heatMode = 'week';
     if (q.hm === 'requests' || q.hm === 'cost') state.heatMetric = q.hm;
-    if (q.ws !== undefined && q.ws !== '') { var wi = D.ws.indexOf(dec(q.ws)); if (wi >= 0) state.ws = wi; }
+    state.familyMode = (q.fam === '1');
+    if (q.ws !== undefined && q.ws !== '') { state._hashWs = q.ws; var wi = D.ws.indexOf(dec(q.ws)); if (wi >= 0) state.ws = wi; }
   }
   var FOCUS_PREV = null;
   function restoreFocus() {
@@ -1776,7 +2474,7 @@ table.mt tr:hover td{background:var(--hover)}
         if (!arr.length) { p.innerHTML = '<div class="empty">无匹配的工作空间</div>'; return; }
         var shown = arr.slice(0, state.panelLimit);
         p.innerHTML = shown.map(function (x) {
-          return '<button type="button" class="wcard" data-ws="' + x.i + '"><span class="wc-nm" title="' + esc(x.n) + '">' + esc(prettyWs(x.n)) + '</span><span class="wc-tt">' + fmt(x.tt) + '</span><span class="wc-meta">' + pct(x.tt, A.tot).toFixed(1) + '% · ' + x.cnt + ' 会话 · ' + moneyStr(x.cost) + '</span><span class="wviz">' + workspaceViz(x.i) + '</span></button>';
+          return '<button type="button" class="wcard" data-ws="' + x.i + '"><span class="wc-nm" title="' + esc(x.n) + '">' + esc(prettyWs(x.n)) + '</span><span class="wc-tt">' + fmt(x.tt) + '</span><span class="wc-meta">' + pct(x.tt, A.tot).toFixed(1) + '% · ' + x.cnt + ' 会话 · ' + moneyStr(x.cost) + (window.TD && TD.wsDelta ? TD.wsDelta(x.i) : '') + '</span><span class="wviz">' + workspaceViz(x.i) + '</span></button>';
         }).join('') + (arr.length > shown.length ? '<div class="more-row"><button type="button" class="chip" data-more="1">显示更多（' + (arr.length - shown.length) + '）</button></div>' : '') + '<div class="panel-foot">共 ' + arr.length + ' 个工作空间 · 显示前 ' + shown.length + ' 个</div>';
         return;
       }
@@ -1993,10 +2691,13 @@ table.mt tr:hover td{background:var(--hover)}
   });
   $('#modelFilterBtn').addEventListener('click', function (e) {
     e.stopPropagation();
-    var pop = $('#modelPop'), show = pop.hidden;
-    pop.hidden = !show;
-    this.setAttribute('aria-expanded', String(show));
-    if (show) { $('#mfSearch').value = ''; renderModelPop(); setTimeout(function () { $('#mfSearch').focus(); }, 20); }
+    var pop = $('#modelPop');
+    if (pop.hidden) {
+      showPop(pop, this);
+      $('#mfSearch').value = '';
+      renderModelPop();
+      setTimeout(function () { $('#mfSearch').focus(); }, 20);
+    } else hidePop(pop, this);
   });
   $('#modelPop').addEventListener('click', function (e) { e.stopPropagation(); });
   $('#modelPop').addEventListener('change', function (e) {
@@ -2013,20 +2714,56 @@ table.mt tr:hover td{background:var(--hover)}
   $('#mfClear').addEventListener('click', function () { setModelSet(null); });
   document.addEventListener('click', function (e) {
     var pop = $('#modelPop');
-    if (pop && !pop.hidden && !(e.target.closest && e.target.closest('.mf-wrap'))) {
-      pop.hidden = true; $('#modelFilterBtn').setAttribute('aria-expanded', 'false');
+    if (pop && !pop.hidden && !(e.target.closest && e.target.closest('.mf-wrap, #modelPop'))) {
+      hidePop(pop);
     }
     var ep = $('#exportPop');
     if (ep && !ep.hidden && !(e.target.closest && e.target.closest('#exportPop, #exportBtn'))) {
-      ep.hidden = true; $('#exportBtn').setAttribute('aria-expanded', 'false');
+      hidePop(ep);
     }
   });
-  function closeExportPop() { var p = $('#exportPop'); if (p && !p.hidden) { p.hidden = true; $('#exportBtn').setAttribute('aria-expanded', 'false'); } }
+  /* ---- 弹层统一管理：互斥打开、窄屏移到 body 下做视口内固定定位 ----
+     .macos-window 的 backdrop-filter 会为 fixed 后代创建包含块，导致弹层随页面
+     滚出视口；≤700px 时把弹层临时挂到 body，并按触发按钮位置计算 top。 */
+  var POP_PAIRS = [['modelPop', 'modelFilterBtn'], ['exportPop', 'exportBtn'], ['viewsPop', 'viewsBtn']];
+  function hidePop(pop, btn) {
+    if (!pop || pop.hidden) return;
+    pop.hidden = true;
+    if (!btn) {
+      for (var i = 0; i < POP_PAIRS.length; i++) if (POP_PAIRS[i][0] === pop.id) { btn = document.getElementById(POP_PAIRS[i][1]); break; }
+    }
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (pop.__tdxHome && pop.parentNode === document.body) {
+      pop.__tdxHome.appendChild(pop);
+      pop.__tdxHome = null;
+      pop.classList.remove('pop-fixed');
+      pop.style.top = '';
+    }
+  }
+  function closeAllPops(except) {
+    for (var i = 0; i < POP_PAIRS.length; i++) {
+      var p = document.getElementById(POP_PAIRS[i][0]);
+      if (p && p !== except) hidePop(p);
+    }
+  }
+  function showPop(pop, btn) {
+    if (!pop) return;
+    closeAllPops(pop);
+    if (window.innerWidth <= 700 && pop.parentNode && pop.parentNode !== document.body) {
+      pop.__tdxHome = pop.parentNode;
+      document.body.appendChild(pop);
+      pop.classList.add('pop-fixed');
+      var r = btn ? btn.getBoundingClientRect() : null;
+      pop.style.top = (r ? Math.min(Math.max(8, r.bottom + 6), Math.max(8, window.innerHeight - 140)) : 12) + 'px';
+    }
+    pop.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+  }
+  function closeExportPop() { hidePop($('#exportPop')); }
   $('#exportBtn').addEventListener('click', function (e) {
     e.stopPropagation();
-    var p = $('#exportPop'), show = p.hidden;
-    p.hidden = !show;
-    this.setAttribute('aria-expanded', String(show));
+    var p = $('#exportPop');
+    if (p.hidden) showPop(p, this); else hidePop(p, this);
   });
   $('#exportPop').addEventListener('click', function (e) {
     e.stopPropagation();
@@ -2061,7 +2798,9 @@ table.mt tr:hover td{background:var(--hover)}
     if (e.key === 'Escape') {
       if (!$('#cmdModal').hidden) { openCmd(false); return; }
       if (!$('#helpModal').hidden) { openHelp(false); return; }
-      if (!$('#modelPop').hidden) { $('#modelPop').hidden = true; $('#modelFilterBtn').setAttribute('aria-expanded', 'false'); return; }
+      var vpop = $('#viewsPop');
+      if (vpop && !vpop.hidden) { hidePop(vpop); return; }
+      if (!$('#modelPop').hidden) { hidePop($('#modelPop')); return; }
       closeExportPop();
       if (state.ses !== null) { state.ses = null; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); return; }
       if (state.ws !== null) { state.ws = null; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); return; }
@@ -2101,7 +2840,12 @@ table.mt tr:hover td{background:var(--hover)}
   window.addEventListener('hashchange', function () {
     state.win = 30; state.customStart = 0; state.customEnd = 0; state.modelSet = null;
     state.heatMode = 'date'; state.heatMetric = 'token'; state.ws = null; state.ses = null;
+    state.selModel = null; state.hrSel = null;
+    state.familyMode = false; state._hashM = null; state._hashWs = null;
     readHash();
+    /* family 模块已加载时由它切换数据集、重放 m= 后统一渲染一次；
+       否则这里直接渲染（避免「旧数据集渲染 + 重复整页重绘」）。 */
+    if (window.TD_FAMILY && typeof window.TD_FAMILY.isOn === 'function') return;
     renderAll();
   });
 
@@ -2143,6 +2887,27 @@ table.mt tr:hover td{background:var(--hover)}
     });
   }).observe(document.body, { childList: true, subtree: false });
 
+  /* ---------------- extension API (feature modules) ----------------
+     功能模块（家族合并 / 周期对比 / 刷选 / 视图 / 密度 / 打印 / 牌价）
+     通过 window.TD 访问核心状态与重绘函数，避免直接耦合内部变量。 */
+  var TD = window.TD = {
+    get D() { return D; },
+    get dataMin() { return DATA_MIN; },
+    get dataMax() { return DATA_MAX; },
+    get AGG() { return AGG; },
+    get RAW() { return ORIG; },
+    get genMs() { return genMs; },
+    state: state,
+    cut: cut, cutHi: cutHi, rangeDates: rangeDates,
+    renderAll: renderAll, renderPanel: renderPanel, renderCharts: renderCharts,
+    setPreset: setPreset, setModelSet: setModelSet,
+    setDataset: setDataset, rebuildPrices: rebuildPrices,
+    showPop: showPop, hidePop: hidePop,
+    toast: toast, fmt: fmt, nf: nf, esc: esc, moneyStr: moneyStr,
+    priceOf: priceOf, priceOfIdx: priceOfIdx, basePriceOf: basePriceOf, rowCostOf: rowCostOf,
+    colorOf: colorOf, prettyWs: prettyWs, syncHash: syncHash
+  };
+
   /* boot */
   $('#genAt').textContent = '数据截至 ' + (D.gen || '—');
   var ageMs = Date.now() - genMs, fresh = D.gen || '—';
@@ -2158,6 +2923,1489 @@ table.mt tr:hover td{background:var(--hover)}
   setTheme(initialTheme(), false);
   renderAll();
 })();
+</script>
+
+<!-- ================= v2.2 feature modules ================= -->
+
+<!-- ---- density ---- -->
+<script>
+/* Token Dashboard · 密度切换 (density)
+ * 舒适（默认）/ 紧凑 两档：给 body 加 .dense，仅通过 CSS 覆盖收紧间距。
+ * 依赖：无。样式见 feature.css；本文件只用原生 ES5 与模板约定。
+ *
+ * 接口：
+ *   window.TD_DENSITY = { set(on), get() }
+ *   localStorage.td_density = '1' | '0'
+ *   工具栏按钮 #densBtn（位于 #themeBtn 之前）· 快捷键 d
+ */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  var KEY = 'td_density';
+  var TITLE = '切换紧凑/舒适密度';
+  var on = false; /* 当前是否为紧凑 */
+
+  function readStore() {
+    try { return localStorage.getItem(KEY); } catch (e) { return null; }
+  }
+  function writeStore(v) {
+    try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {}
+  }
+  function densBtn() { return document.getElementById('densBtn'); }
+  function isDense() {
+    return !!(document.body && document.body.classList && document.body.classList.contains('dense'));
+  }
+
+  function paint() {
+    if (!document.body) return;
+    if (on) document.body.classList.add('dense');
+    else document.body.classList.remove('dense');
+    var b = densBtn();
+    if (b) {
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.title = TITLE;
+    }
+  }
+
+  function set(onVal) {
+    on = !!onVal;
+    paint();
+    writeStore(on);
+    return on;
+  }
+
+  function get() { return isDense(); }
+
+  function mount() {
+    if (densBtn()) return; /* 已存在（重复加载保护） */
+    var theme = document.getElementById('themeBtn');
+    var host = (theme && theme.parentNode) || document.querySelector('.toolbar .controls');
+    if (!host) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'densBtn';
+    b.className = 'icon-btn tdx-dens-btn';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', TITLE);
+    b.title = TITLE;
+    b.textContent = '≣';
+    b.addEventListener('click', function () { set(!isDense()); });
+    if (theme && theme.parentNode === host) host.insertBefore(b, theme);
+    else host.appendChild(b);
+  }
+
+  function boot() {
+    mount();
+    paint();
+  }
+
+  /* 启动：先读存储，再套用（不写回，避免首次访问产生多余键） */
+  on = readStore() === '1';
+  if (document.body) boot();
+  else document.addEventListener('DOMContentLoaded', boot);
+
+  /* 快捷键 d：输入框/可编辑区聚焦、带修饰键、按住重复、模态弹层打开时不触发 */
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    var t = e.target;
+    var tag = (t && t.tagName ? t.tagName : '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+    if (document.querySelector('.modal:not([hidden])')) return;
+    if (e.key === 'd' || e.key === 'D') {
+      if (e.preventDefault) e.preventDefault();
+      set(!isDense());
+    }
+  });
+
+  /* 对外接口 */
+  window.TD_DENSITY = { set: set, get: get };
+})();
+
+</script>
+
+<!-- ---- family ---- -->
+<script>
+/* ============================================================
+ * Token 消耗看板 · 功能模块：模型家族合并（slug: family）
+ * 依赖核心 API window.TD（.RAW / .D / .state / .setDataset /
+ * .priceOf / .toast ...），以独立 <script> 在核心主脚本之后执行。
+ * 单文件、零依赖、ES5 风格。
+ * ============================================================ */
+(function () {
+  'use strict';
+  if (!window.TD || !window.TD.RAW) { return; }
+  var TD = window.TD;
+
+  /* 厂商前缀（可叠加），工厂/区域前缀 */
+  var PREFIX = /^(sn-|gb-|wb-|ca-|tx-|nv-|z-|rc-|uno-|orca-)/;
+
+  /* 家族名归一化：按 FEATURE_API 第 1 节。
+   *  - 转小写
+   *  - 去掉厂商前缀（sn-/gb-/wb-/ca-/tx-/nv-/z-/rc-/uno-/orca-，可叠加）
+   *  - 去掉 :free 托管后缀
+   *  - -v4-1- → -v4.1-（版本连接符归一为点）
+   *  - 去掉结尾 -sg
+   *  - 去掉结尾 -数字(3~8位) 日期/编号后缀
+   *  - 注意：保留结尾 -free（如 hy4-flash-free 是独立产品名，不剥离）；
+   *          保留自身含数字的家族名（hy4 / u2 / step-5-preview 等）。
+   */
+  function normalize(name) {
+    var raw = String(name == null ? '' : name);
+    var s = raw.toLowerCase().trim();
+    var guard = 0;
+    while (PREFIX.test(s) && guard++ < 8) { s = s.replace(PREFIX, ''); }
+    s = s.replace(/:free$/, '');
+    s = s.replace(/-v(\d+)-(\d+)-/g, '-v$1.$2-');
+    s = s.replace(/-sg$/, '');
+    s = s.replace(/-\d{3,8}$/, '');
+    return s || raw.toLowerCase();
+  }
+
+  /* 牌价：优先读取最新 localStorage 覆盖（牌价编辑器写入），否则用核心价 */
+  function readOverrides() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem('td_prices') || '{}') || {}; } catch (e) { o = {}; }
+    return o;
+  }
+  function priceFor(name, ov) {
+    var ovr = ov[name] || ov[String(name).toLowerCase()] || ov[normalize(name)];
+    if (ovr && ovr.length === 3) return [+ovr[0] || 0, +ovr[1] || 0, +ovr[2] || 0];
+    return TD.priceOf(name);
+  }
+  function r4(n) { return Math.round(n * 10000) / 10000; }
+
+  /* 由原始数据集构建「家族合并」派生数据集。
+   * models = 家族名；sess[].r = [min, famIdx, total, inp, out, cRead, cWrite, origMi]。
+   * priceTable[i] = 该家族按 Token 加权的平均牌价 [in, out, cache]。
+   */
+  function build(raw) {
+    raw = raw || TD.RAW;
+    var models = raw.models || [];
+    var ov = readOverrides();
+    var famNames = [], famOf = [], famIdx = {};
+    for (var i = 0; i < models.length; i++) {
+      var f = normalize(models[i]);
+      if (!Object.prototype.hasOwnProperty.call(famIdx, f)) { famIdx[f] = famNames.length; famNames.push(f); }
+      famOf[i] = famIdx[f];
+    }
+    var acc = [];
+    for (var a = 0; a < famNames.length; a++) acc.push({ w: 0, in: 0, out: 0, cache: 0 });
+    var sess = [];
+    var src = raw.sess || [];
+    for (var s = 0; s < src.length; s++) {
+      var so = src[s], rows = so.r || [], nr = [];
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j], mi = r[1];
+        var fam = (famOf[mi] == null) ? 0 : famOf[mi];
+        nr.push([r[0], fam, r[2], r[3], r[4], r[5], r[6] || 0, mi]);
+        var p = priceFor(models[mi], ov), w = r[2] || 0, ac = acc[fam];
+        ac.w += w; ac.in += p[0] * w; ac.out += p[1] * w; ac.cache += p[2] * w;
+      }
+      sess.push({ w: so.w, id: so.id, t: so.t, st: so.st, r: nr });
+    }
+    var priceTable = [];
+    for (var k = 0; k < famNames.length; k++) {
+      var ac2 = acc[k];
+      if (ac2.w > 0) priceTable.push([r4(ac2.in / ac2.w), r4(ac2.out / ac2.w), r4(ac2.cache / ac2.w)]);
+      else priceTable.push(priceFor(famNames[k], ov));
+    }
+    return { genMs: raw.genMs, gen: raw.gen, ws: (raw.ws || []).slice(), models: famNames, sess: sess, priceTable: priceTable };
+  }
+
+  var on = false;
+  var btn = null;
+
+  function updateBtn() {
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(on));
+    var lbl = btn.querySelector('.fam-lbl');
+    if (lbl) lbl.textContent = on ? '按家族' : '按模型';
+    var dn = (TD.D && TD.D.models) ? TD.D.models.length : 0;
+    var rn = (TD.RAW && TD.RAW.models) ? TD.RAW.models.length : 0;
+    btn.title = on
+      ? '模型家族合并中：' + dn + ' 个家族（原始 ' + rn + ' 个模型）· 点击切回按模型'
+      : '按模型家族合并：把厂商前缀 / 日期后缀 / 大小写 / 连接符差异的同一模型合并（原始 ' + rn + ' 个模型）';
+  }
+
+  function clearSel(clearWs) {
+    TD.state.modelSet = null;
+    TD.state.selModel = null; TD.state.hrSel = null;
+    if (clearWs) { TD.state.ws = null; TD.state.ses = null; }
+    TD.state._hashM = null; TD.state._hashWs = null;
+  }
+
+  /* 公开开关（按钮点击）：fam 参数由核心 syncHash 依 state.familyMode 写入 */
+  function set(flag) {
+    flag = !!flag;
+    if (flag === on) return;
+    try { localStorage.setItem('td_family', flag ? '1' : '0'); } catch (e) {}
+    TD.state.familyMode = flag;
+    clearSel(true);
+    if (flag) { TD.setDataset(build(TD.RAW)); on = true; }
+    else { TD.setDataset(null); on = false; }
+    updateBtn();
+    TD.toast(flag
+      ? ('已按模型家族合并 · ' + TD.D.models.length + ' 个家族')
+      : ('已恢复按原始模型 · ' + TD.D.models.length + ' 个模型'));
+  }
+
+  /* 用原始 m= 串（家族名或原始模型名）在当前数据集上解析模型筛选；
+     返回是否发生了变化（需要重绘）。 */
+  function resolveHashFilter(rawM) {
+    if (rawM == null) return false;
+    var tmp = [], seen = {};
+    String(rawM).split(',').forEach(function (nm) {
+      nm = dec(nm);
+      var idx = TD.D.models.indexOf(nm);
+      if (idx < 0) idx = TD.D.models.indexOf(normalize(nm));
+      if (idx >= 0 && !seen[idx]) { seen[idx] = 1; tmp.push(idx); }
+    });
+    var mset = (tmp.length && tmp.length !== TD.D.models.length) ? tmp : null;
+    var cur = TD.state.modelSet;
+    var same = (!mset && !cur) || (!!mset && !!cur && mset.length === cur.length && mset.every(function (v, i) { return cur[i] === v; }));
+    TD.state.modelSet = mset;
+    return !same;
+  }
+
+  function dec(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+  function parseQ(h) {
+    var q = {};
+    if (!h) return q;
+    h.replace(/^#/, '').split('&').forEach(function (kv) {
+      var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1);
+    });
+    return q;
+  }
+
+  /* 启动应用：URL 显式 fam 参数优先；完全无 hash 时回退本机偏好；
+     有 hash 但无 fam 时以 URL 为准（不家族合并）。
+     ws 已由核心 readHash 解析（两个数据集的工作空间表一致）；
+     m 在数据集切换后用 resolveHashFilter 重新解析（家族名 / 原始名均可）。 */
+  function initFromHash() {
+    /* 首屏原始 hash（head 内提前捕获）：空串代表「进入时没有任何 hash」，不能回退到
+       location.hash —— 核心 boot 的 renderAll→syncHash 已抢先写入 fam=0。 */
+    var raw = (typeof window.__TDF_HASH === 'string') ? window.__TDF_HASH : location.hash;
+    var q = parseQ(raw);
+    var saved = null;
+    try { saved = localStorage.getItem('td_family'); } catch (e) {}
+    var want;
+    if (q.fam === '1') { want = true; try { localStorage.setItem('td_family', '1'); } catch (e) {} }
+    else if (q.fam === '0') { want = false; try { localStorage.setItem('td_family', '0'); } catch (e) {} }
+    else if (!raw) want = (saved === '1');
+    else want = false;
+    if (!want) { updateBtn(); return; }
+
+    TD.state.familyMode = true;
+    TD.state.modelSet = null;
+    TD.setDataset(build(TD.RAW));
+    on = true;
+    updateBtn();
+    if (resolveHashFilter(q.m)) TD.renderAll();
+  }
+
+  function buildButton() {
+    var existing = document.getElementById('famBtn');
+    if (existing) { btn = existing; return; }
+    var themeBtn = document.getElementById('themeBtn');
+    if (!themeBtn || !themeBtn.parentNode) return;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'famBtn';
+    btn.className = 'chip fam-btn';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', '按模型家族合并');
+    btn.innerHTML = '<span class="fam-ico" aria-hidden="true">⧉</span><span class="fam-lbl">按模型</span>';
+    btn.addEventListener('click', function () { set(!on); });
+    themeBtn.parentNode.insertBefore(btn, themeBtn);
+  }
+
+  /* 牌价被编辑后：重建数据集，家族加权均价同步 */
+  document.addEventListener('td-prices-changed', function () {
+    if (!on) return;
+    TD.setDataset(build(TD.RAW));
+    updateBtn();
+  });
+
+  /* hash 变化（保存的视图 / 分享链接）：核心 hashchange 已重置状态、按 fam
+     参数设置 state.familyMode，并把原始 m=/ws= 捕获到 _hashM。
+     模式切换时核心会跳过自己的 renderAll（避免旧数据集白渲染），由这里换好
+     数据集、重放 m= 后只整页渲染一次。 */
+  window.addEventListener('hashchange', function () {
+    var want = !!TD.state.familyMode;
+    if (want !== on) {
+      try { localStorage.setItem('td_family', want ? '1' : '0'); } catch (e) {}
+      TD.state.familyMode = want;
+      TD.state.modelSet = null;              // 旧下标在新数据集上无效
+      if (want) { TD.setDataset(build(TD.RAW), true); on = true; }
+      else { TD.setDataset(null, true); on = false; }
+      updateBtn();
+    }
+    /* 两种方向都要重放 m=（家族名与原始名都可能在 hash 里）；核心已跳过渲染，这里统一渲染一次 */
+    resolveHashFilter(TD.state._hashM);
+    TD.renderAll();
+  });
+
+  /* 暴露接口（normalize / build 为自测与排障辅助，不属于最小契约但无副作用） */
+  window.TD_FAMILY = {
+    set: set,
+    isOn: function () { return on; },
+    normalize: normalize,
+    build: build
+  };
+
+  buildButton();
+  updateBtn();
+  initFromHash();
+})();
+
+</script>
+
+<!-- ---- ws-compare ---- -->
+<script>
+/* ws-compare · 工作空间周期对比
+ * 独立功能模块：仅向 window.TD 注入 wsDelta 钩子，
+ * 由核心 renderPanel 在工作空间卡片的 wc-meta 中拼接返回值。
+ * ES5 / 零依赖。不修改核心渲染逻辑。 */
+(function () {
+  'use strict';
+
+  var TD = window.TD;
+  if (!TD) return;
+
+  /* 在 wsArr（[{i,n,tt,cnt,cost}]）中按工作空间下标取当前期 token 总量；
+     找不到返回 -1（区别于真实的 0）。 */
+  function findTt(arr, wi) {
+    if (!arr) return -1;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] && arr[i].i === wi) return arr[i].tt || 0;
+    }
+    return -1;
+  }
+
+  /* 核心钩子：返回一段 HTML，由 renderPanel 拼进 .wc-meta。
+     - 上期为 0 且本期 > 0  → 新
+     - 变化绝对值 < 0.05%   → 持平（flat）
+     - 增长 → up（暖色）  下降 → down（绿色）
+     title 显示「上期 X · 本期 Y」。TD.AGG 可能为 null，需守卫。 */
+  TD.wsDelta = function (wi) {
+    var A = TD.AGG;
+    if (!A || !A.wsArr) return '';
+
+    var cur = findTt(A.wsArr, wi);
+    if (cur < 0) return '';                 /* 本期无数据：不显示环比 */
+
+    var prev = findTt(A.prev && A.prev.wsArr, wi);
+    if (prev < 0) prev = 0;                 /* 上期不存在视为 0 */
+
+    var tip = ' title="上期 ' + TD.fmt(prev) + ' · 本期 ' + TD.fmt(cur) + '"';
+
+    if (prev <= 0) {
+      if (cur > 0) return '<span class="wc-delta up"' + tip + '>新</span>';
+      return '';
+    }
+
+    var rate = (cur - prev) / prev * 100;
+    if (Math.abs(rate) < 0.05) return '<span class="wc-delta flat"' + tip + '>持平</span>';
+    if (rate > 0) return '<span class="wc-delta up"' + tip + '>▲ ' + rate.toFixed(1) + '%</span>';
+    return '<span class="wc-delta down"' + tip + '>▼ ' + Math.abs(rate).toFixed(1) + '%</span>';
+  };
+
+  /* 首屏核心脚本在本功能脚本之前已完成 renderAll，此处补一次面板重绘，
+     使冷启动时环比标记也能出现；之后任何 renderPanel（切时间/筛选等）自动生效。 */
+  try {
+    if (TD.AGG) TD.renderPanel(TD.AGG);
+  } catch (e) { /* 忽略：核心在别处会重绘 */ }
+})();
+
+</script>
+
+<!-- ---- brush ---- -->
+<script>
+/* 时间刷选 (brush)
+   在「每日模型用量」图 #dmSvg 上按住拖拽框选日期区间，松开后把看板切到该自定义区间。
+   依赖 window.TD（核心）提供的 AGG / state / renderAll / toast。
+   纯 ES5，无外部依赖。 */
+(function () {
+  'use strict';
+
+  function init() {
+    var TD = window.TD;
+    if (!TD) return;
+    var svg = document.getElementById('dmSvg');
+    if (!svg) return;
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var PL = 48, PR = 10, PT = 12, H_DEFAULT = 260, PB = 24;
+
+    var dragging = false;
+    var startClientX = 0;
+    var startCol = 0;
+    var curCol = 0;
+    var selRect = null;
+
+    /* ---------- 几何 / 分组（与 renderDaily 完全一致） ---------- */
+    function layout() {
+      var A = TD.AGG;
+      if (!A || !A.dm) return null;
+      var rawDates = Object.keys(A.dm).sort();
+      if (!rawDates.length) return null;
+      var rollup = rawDates.length > 120;
+      var groups = [];
+      var i;
+      if (rollup) {
+        for (i = 0; i < rawDates.length; i += 7) groups.push(rawDates.slice(i, i + 7));
+      } else {
+        for (i = 0; i < rawDates.length; i++) groups.push([rawDates[i]]);
+      }
+      var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : null;
+      var W = (vb && vb.width) || svg.clientWidth || 800;
+      var H = (vb && vb.height) || H_DEFAULT;
+      var cw = svg.clientWidth || (svg.getBoundingClientRect().width) || W;
+      var n = groups.length || 1;
+      return {
+        A: A, groups: groups, n: n, W: W, H: H,
+        pitch: (W - PL - PR) / n,
+        plotH: H - PT - PB,
+        rect: svg.getBoundingClientRect(),
+        scaleX: cw ? (W / cw) : 1
+      };
+    }
+
+    function viewX(e, L) {
+      return (e.clientX - L.rect.left) * L.scaleX;
+    }
+
+    function colAt(x, L) {
+      var c = Math.floor((x - PL) / L.pitch);
+      if (c < 0) c = 0;
+      if (c > L.n - 1) c = L.n - 1;
+      return c;
+    }
+
+    function drawSel(L) {
+      if (!selRect) return;
+      var c0 = Math.min(startCol, curCol);
+      var c1 = Math.max(startCol, curCol);
+      selRect.setAttribute('x', (PL + L.pitch * c0).toFixed(2));
+      selRect.setAttribute('width', (L.pitch * (c1 - c0 + 1)).toFixed(2));
+    }
+
+    function removeRect() {
+      if (selRect && selRect.parentNode) selRect.parentNode.removeChild(selRect);
+      selRect = null;
+    }
+
+    function cancel() {
+      dragging = false;
+      removeRect();
+      svg.style.userSelect = '';
+      svg.style.webkitUserSelect = '';
+    }
+
+    /* ---------- 指针交互 ---------- */
+    function onDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      var L = layout();
+      if (!L) return;
+      var x = viewX(e, L);
+      /* 只在绘图区响应（x 约 48 ~ width-10） */
+      if (x < PL - 0.5 || x > L.W - PR + 0.5) return;
+
+      dragging = true;
+      startClientX = e.clientX;
+      startCol = colAt(x, L);
+      curCol = startCol;
+
+      selRect = document.createElementNS(NS, 'rect');
+      selRect.setAttribute('class', 'tdx-brush-sel');
+      selRect.setAttribute('x', (PL + L.pitch * startCol).toFixed(2));
+      selRect.setAttribute('width', L.pitch.toFixed(2));
+      selRect.setAttribute('y', PT);
+      selRect.setAttribute('height', L.plotH);
+      svg.appendChild(selRect);
+
+      svg.style.userSelect = 'none';
+      svg.style.webkitUserSelect = 'none';
+    }
+
+    function onMove(e) {
+      if (!dragging) return;
+      var L = layout();
+      if (!L) return;
+      var x = viewX(e, L);
+      if (x < PL) x = PL;
+      if (x > L.W - PR) x = L.W - PR;
+      curCol = colAt(x, L);
+      /* 不调用 preventDefault，保持核心 tooltip 的 pointermove 行为 */
+      drawSel(L);
+    }
+
+    function onUp(e) {
+      if (!dragging) return;
+      dragging = false;
+      removeRect();
+      svg.style.userSelect = '';
+      svg.style.webkitUserSelect = '';
+
+      var dx = Math.abs(e.clientX - startClientX);
+      if (dx < 6) return; /* 视为点击，不改变范围 */
+
+      var L = layout();
+      if (!L) return;
+      var x = viewX(e, L);
+      var endCol = colAt(x, L);
+
+      var i0 = Math.min(startCol, endCol);
+      var i1 = Math.max(startCol, endCol);
+      var g = L.groups;
+      var first = g[i0][0];
+      var lastArr = g[i1];
+      var last = lastArr[lastArr.length - 1];
+
+      var sMs = new Date(first + 'T00:00:00').getTime();
+      var eMs = new Date(last + 'T00:00:00').getTime() + 86400e3;
+      if (!isFinite(sMs) || !isFinite(eMs) || eMs <= sMs) return;
+
+      var days = Math.round((eMs - sMs) / 86400e3);
+
+      TD.state.win = 0;
+      TD.state.customStart = Math.round(sMs / 60000);
+      TD.state.customEnd = Math.round(eMs / 60000);
+      TD.state.selModel = null;
+      TD.state.hrSel = null;
+      TD.state.ws = null;
+      TD.state.ses = null;
+
+      TD.renderAll();
+      TD.toast('已框选 ' + days + ' 天');
+    }
+
+    svg.addEventListener('pointerdown', onDown);
+    svg.addEventListener('pointermove', onMove);
+    /* 用 window 兜底 pointerup/pointercancel，保证拖到图外释放也能结束刷选 */
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', cancel);
+    window.addEventListener('resize', cancel);
+
+    /* ---------- 静态装饰 ---------- */
+    svg.classList.add('tdx-brushable');
+    if (!svg.getAttribute('title')) {
+      svg.setAttribute('title', '按住拖拽可框选日期区间');
+    }
+    var card = svg.closest ? svg.closest('.card') : null;
+    var note = card ? card.querySelector('.card-note') : null;
+    if (note && note.textContent.indexOf('拖拽图表可框选日期') < 0) {
+      note.textContent = note.textContent + ' · 拖拽图表可框选日期';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+
+<!-- ---- saved-views ---- -->
+<script>
+/* saved-views — 保存的视图（Token 消耗看板 v2.2）
+ * 独立 IIFE，ES5，零依赖；在模板主脚本之后执行，window.TD 已存在。
+ * 存 localStorage td_views = [{name, hash, density, ts}]，最多 12 条。
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'td_views';
+  var MAX = 12;
+  var NAME_MAX = 24;
+
+  /* ---------- 小工具 ---------- */
+  function $(sel) { return document.querySelector(sel); }
+  function esc(s) {
+    if (window.TD && TD.esc) { try { return TD.esc(s); } catch (e) {} }
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function toast(msg) {
+    if (window.TD && TD.toast) { try { TD.toast(msg); return; } catch (e) {} }
+  }
+  function dec(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
+  /* ---------- 存储 ---------- */
+  var views = [];
+  function load() {
+    var arr = [];
+    try {
+      arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+    } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    // 规整结构，容忍脏数据
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < MAX; i++) {
+      var v = arr[i];
+      if (!v || typeof v !== 'object') continue;
+      out.push({
+        name: String(v.name == null ? '' : v.name).slice(0, NAME_MAX) || '视图 ' + (out.length + 1),
+        hash: String(v.hash == null ? '' : v.hash),
+        density: (v.density === true || v.density === '1' || v.density === 1) ? true
+          : ((v.density === false || v.density === '0' || v.density === 0) ? false : null),
+        ts: +v.ts || Date.now()
+      });
+    }
+    return out;
+  }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(views)); } catch (e) {}
+  }
+
+  /* ---------- 从 hash 生成简短元信息 ---------- */
+  function hashQuery(hash) {
+    var h = String(hash || '').replace(/^#/, '');
+    var q = {};
+    if (!h) return q;
+    var parts = h.split('&');
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i];
+      var eq = kv.indexOf('=');
+      if (eq > 0) q[kv.slice(0, eq)] = kv.slice(eq + 1);
+    }
+    return q;
+  }
+  function viewMeta(hash) {
+    var q = hashQuery(hash);
+    var parts = [];
+    if (q.w) parts.push('近 ' + q.w + ' 天');
+    else if (q.s) {
+      var s = dec(q.s), e = q.e ? dec(q.e) : '';
+      /* 与 readHash 的钳制保持一致：越界保存的视图按实际生效区间展示 */
+      try {
+        var sm = new Date(s + 'T00:00:00').getTime();
+        var em = e ? new Date(e + 'T00:00:00').getTime() : NaN;
+        var dmin = TD.dataMin, dmax = TD.dataMax;
+        var ymd = function (ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+        if (isFinite(sm) && isFinite(dmin)) sm = Math.max(sm, dmin);
+        if (isFinite(em) && isFinite(dmax)) em = Math.min(em, dmax);
+        if (!(em > sm)) { sm = dmin; em = dmax; }
+        if (isFinite(sm)) s = ymd(sm);
+        if (isFinite(em)) e = ymd(em);
+      } catch (err) {}
+      parts.push(e ? (s.slice(5) + ' 至 ' + e.slice(5)) : s);
+    }
+    if (q.fam === '1') parts.push('家族');
+    if (q.m) {
+      var n = q.m.split(',').length;
+      if (n > 0) parts.push(n + ' 个模型');
+    }
+    if (q.hv === 'week') parts.push('按星期');
+    if (q.hm === 'cost') parts.push('成本');
+    else if (q.hm === 'requests') parts.push('请求数');
+    if (q.ws) parts.push('↳ ' + dec(q.ws));
+    return parts.length ? parts.join(' · ') : '默认视图';
+  }
+
+  /* ---------- 构建 UI ---------- */
+  var btn, pop, input, listEl;
+
+  function build() {
+    var themeBtn = $('#themeBtn');
+    if (!themeBtn) return false;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'mf-wrap tdx-views-wrap';
+
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-btn';
+    btn.id = 'viewsBtn';
+    btn.title = '保存的视图';
+    btn.setAttribute('aria-label', '保存的视图');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = '☆';
+
+    pop = document.createElement('div');
+    pop.className = 'popover tdx-views-pop';
+    pop.id = 'viewsPop';
+    pop.hidden = true;
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', '保存的视图');
+    pop.innerHTML =
+      '<div class="tdx-views-head"><strong>保存的视图</strong>' +
+      '<button type="button" class="tdx-views-x" id="viewsClose" aria-label="关闭" title="关闭">×</button></div>' +
+      '<div class="tdx-views-save">' +
+      '<input type="text" id="viewName" placeholder="视图名称（可选）" maxlength="' + NAME_MAX + '" aria-label="视图名称">' +
+      '<button type="button" class="chip tdx-view-savebtn" id="viewSaveBtn">保存当前视图</button></div>' +
+      '<div class="tdx-views-list" id="viewList"></div>';
+
+    wrap.appendChild(btn);
+    wrap.appendChild(pop);
+    themeBtn.parentNode.insertBefore(wrap, themeBtn);
+
+    input = pop.querySelector('#viewName');
+    listEl = pop.querySelector('#viewList');
+    return true;
+  }
+
+  /* ---------- 弹层开关（优先用核心统一管理：互斥 + 窄屏视口内定位） ---------- */
+  function closePop() {
+    if (pop && !pop.hidden) {
+      var done = false;
+      if (window.TD && typeof TD.hidePop === 'function') { try { TD.hidePop(pop, btn); done = true; } catch (e) {} }
+      if (!done && !pop.hidden) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    }
+  }
+  function openPop() {
+    renderList();
+    if (window.TD && typeof TD.showPop === 'function') { try { TD.showPop(pop, btn); } catch (e) {} }
+    if (pop.hidden) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 20);
+  }
+  function togglePop() {
+    if (pop.hidden) openPop();
+    else closePop();
+  }
+
+  /* ---------- 列表渲染 ---------- */
+  function renderList() {
+    if (!listEl) return;
+    if (!views.length) {
+      listEl.innerHTML =
+        '<div class="tdx-views-empty">还没有保存的视图。设置好时间范围 / 模型筛选 / 热力视图后，' +
+        '在上方输入名称并点击「保存当前视图」，之后可一键恢复。</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < views.length; i++) {
+      var v = views[i];
+      html += '<div class="tdx-view-item" data-i="' + i + '">' +
+        '<button type="button" class="tdx-view-main" data-apply="' + i + '" title="应用此视图">' +
+        '<span class="tdx-view-name">' + esc(v.name) + '</span>' +
+        '<span class="tdx-view-meta">' + esc(viewMeta(v.hash)) + '</span>' +
+        '</button>' +
+        '<button type="button" class="tdx-view-del" data-del="' + i + '" title="删除" aria-label="删除视图 ' + esc(v.name) + '">×</button>' +
+        '</div>';
+    }
+    listEl.innerHTML = html;
+  }
+
+  /* ---------- 保存 / 应用 / 删除 ---------- */
+  function saveCurrent() {
+    if (views.length >= MAX) {
+      toast('最多保存 ' + MAX + ' 个视图，请先删除');
+      return;
+    }
+    var name = String(input.value == null ? '' : input.value).replace(/^\s+|\s+$/g, '');
+    if (name.length > NAME_MAX) name = name.slice(0, NAME_MAX);
+    if (!name) name = '视图 ' + (views.length + 1);
+
+    var hash = location.hash;
+    if (!hash && window.TD && TD.syncHash) {
+      try { TD.syncHash(); } catch (e) {}
+      hash = location.hash;
+    }
+
+    var density = null;
+    if (window.TD_DENSITY && typeof TD_DENSITY.get === 'function') {
+      try { density = TD_DENSITY.get(); } catch (e) { density = null; }
+    }
+
+    var dup = false;
+    for (var i = 0; i < views.length; i++) {
+      if (views[i].name === name) { dup = true; break; }
+    }
+
+    views.push({ name: name, hash: hash, density: density, ts: Date.now() });
+    persist();
+    input.value = '';
+    renderList();
+    toast(dup ? ('已保存（存在同名视图）：' + name) : ('已保存视图：' + name));
+  }
+
+  function applyView(v) {
+    if (!v) return;
+    if (window.TD_DENSITY && typeof TD_DENSITY.set === 'function' && v.density != null) {
+      try { TD_DENSITY.set(v.density); } catch (e) {}
+    }
+    if (location.hash !== v.hash) {
+      // 赋值即触发核心 hashchange，由核心重置状态并重绘
+      location.hash = v.hash;
+    } else {
+      /* hash 相同也要走完整重置（清掉会话级下钻等非 hash 状态），
+         手动派发 hashchange 复用核心 + family 模块的统一处理。 */
+      try { window.dispatchEvent(new HashChangeEvent('hashchange')); }
+      catch (e) { if (window.TD && TD.renderAll) { try { TD.renderAll(); } catch (e2) {} } }
+    }
+    closePop();
+    toast('已应用视图：' + v.name);
+  }
+
+  function deleteView(i) {
+    var v = views[i];
+    if (!v) return;
+    views.splice(i, 1);
+    persist();
+    renderList();
+    toast('已删除视图：' + v.name);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function bind() {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      togglePop();
+    });
+
+    pop.querySelector('#viewsClose').addEventListener('click', function (e) {
+      e.stopPropagation();
+      closePop();
+      try { btn.focus(); } catch (err) {}
+    });
+
+    var saveBtn = pop.querySelector('#viewSaveBtn');
+    saveBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      saveCurrent();
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        saveCurrent();
+      }
+    });
+
+    listEl.addEventListener('click', function (e) {
+      var t = e.target;
+      var d = t.closest && t.closest('[data-del]');
+      var a = t.closest && t.closest('[data-apply]');
+      if (!d && !a) return;
+      // 阻止冒泡到 document 的外部点击判断：删除会同步重建列表，
+      // 使 e.target 脱离文档，closest() 失效而被误判为「点击外部」。
+      e.stopPropagation();
+      if (d) { deleteView(+d.getAttribute('data-del')); return; }
+      applyView(views[+a.getAttribute('data-apply')]);
+    });
+
+    // Escape 关闭
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.keyCode === 27) && pop && !pop.hidden) {
+        closePop();
+        try { btn.focus(); } catch (err) {}
+      }
+    });
+
+    // 点击外部关闭（弹层可能被核心移到 body 下，一并排除）
+    document.addEventListener('click', function (e) {
+      if (pop && !pop.hidden && !(e.target.closest && (e.target.closest('.tdx-views-wrap') || e.target.closest('#viewsPop')))) {
+        closePop();
+      }
+    });
+  }
+
+  /* ---------- 初始化 ---------- */
+  function init() {
+    if (!window.TD) return;
+    if (!build()) return;
+    views = load();
+    persist(); // 规范化后写回
+    bind();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+
+<!-- ---- print-report ---- -->
+<script>
+/* ============================================================
+   print-report · 打印报告版
+   独立功能模块：从导出菜单触发，生成适合 A4 打印/PDF 的报告版式。
+   依赖 window.TD（核心 API），不修改核心，不引入冲突 ID。
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var TD = window.TD;
+  if (!TD) return;
+  var doc = document;
+
+  /* ---------- 兼容取用核心工具（不复制核心能力） ---------- */
+  function esc(s) {
+    if (TD.esc) return TD.esc(s);
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmt(n) { return TD.fmt ? TD.fmt(n) : String(n); }
+  function nf(n) { return TD.nf ? TD.nf(n) : String(n); }
+  function money(n) { return TD.moneyStr ? TD.moneyStr(n) : ('¥' + (Number(n) || 0).toFixed(2)); }
+  function prettyWs(n) { return TD.prettyWs ? TD.prettyWs(n) : String(n || ''); }
+  function fmtDate(d) {
+    if (!d || !d.getTime) return '—';
+    var p = function (x) { return String(x).length < 2 ? '0' + x : String(x); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  /* ---------- 唯一 ID 文案 ---------- */
+  var BTN_ID = 'tdxReportBtn';
+  var HEAD_ID = 'printHead';
+
+  /* ============================================================
+     1) 在 #exportPop 的「打印 / 另存 PDF」之前插入报告按钮
+     ============================================================ */
+  function injectButton() {
+    var pop = doc.getElementById('exportPop');
+    if (!pop) return;
+    if (doc.getElementById(BTN_ID)) return;
+    var btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'menu-item';
+    btn.id = BTN_ID;
+    btn.setAttribute('data-exp', 'report');
+    btn.setAttribute('role', 'menuitem');
+    btn.textContent = '打印报告版';
+    var printItem = pop.querySelector('[data-exp="print"]');
+    if (printItem && printItem.parentNode === pop) {
+      pop.insertBefore(btn, printItem);
+    } else {
+      pop.appendChild(btn);
+    }
+  }
+
+  /* ============================================================
+     2) 生成 #printHead（插入 .grid 之前，屏幕 display:none）
+     ============================================================ */
+  function ensureAgg() {
+    var A = TD.AGG;
+    if (!A) {
+      try { TD.renderAll(); } catch (e) {}
+      A = TD.AGG;
+    }
+    return A;
+  }
+
+  function filterText() {
+    var parts = [];
+    var st = TD.state || {};
+    var ms = st.modelSet;
+    if (ms && ms.length) parts.push('已选 ' + ms.length + ' 个模型');
+    else parts.push('全部模型');
+    try {
+      if (window.TD_FAMILY && typeof window.TD_FAMILY.isOn === 'function' && window.TD_FAMILY.isOn()) {
+        parts.push('家族合并');
+      }
+    } catch (e) {}
+    if (st.ws !== null && st.ws !== undefined && TD.D && TD.D.ws && TD.D.ws[st.ws] != null) {
+      parts.push('页面下钻：' + prettyWs(TD.D.ws[st.ws]) + '（报告统计为全站口径）');
+    }
+    return parts.join(' · ');
+  }
+
+  function kpiGrid(A) {
+    var days = A.days || 1;
+    var cacheRate = A.inp ? A.ch / A.inp * 100 : 0;
+    var io = A.out ? Math.round(A.inp / A.out) + ':1' : '0:1';
+    var items = [
+      { k: '合计 Token', v: fmt(A.tot) },
+      { k: '日均（有数据天）', v: fmt(A.tot / days) },
+      { k: '会话', v: nf(A.nsess) },
+      { k: '轮次', v: nf(A.turns) },
+      { k: '输入 / 输出比', v: io },
+      { k: '缓存命中率', v: cacheRate.toFixed(1) + '%' },
+      { k: '预估金额（元）', v: money(A.cost) }
+    ];
+    var html = '<div class="tdx-pr-kpis">';
+    for (var i = 0; i < items.length; i++) {
+      html += '<div class="tdx-pr-kpi"><div class="tdx-pr-k">' + esc(items[i].k) +
+        '</div><div class="tdx-pr-v">' + esc(items[i].v) + '</div></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function topModels(A) {
+    var rows = [];
+    if (A.mStats && TD.D && TD.D.models) {
+      for (var mi = 0; mi < A.mStats.length; mi++) {
+        var s = A.mStats[mi];
+        if (s && s.tt > 0) rows.push({ name: TD.D.models[mi], tt: s.tt, cost: s.cost || 0 });
+      }
+    }
+    rows.sort(function (a, b) { return b.tt - a.tt; });
+    rows = rows.slice(0, 5);
+    var html = '<div class="tdx-pr-block"><h2>模型 TOP 5</h2>';
+    if (!rows.length) {
+      html += '<div class="tdx-pr-empty">无数据</div></div>';
+      return html;
+    }
+    html += '<table class="tdx-pr-tbl"><colgroup><col style="width:44%"><col style="width:22%"><col style="width:14%"><col style="width:20%"></colgroup>' +
+      '<thead><tr><th>模型</th><th>Token</th><th>占比</th><th>成本</th></tr></thead><tbody>';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var share = A.tot ? (r.tt / A.tot * 100).toFixed(1) + '%' : '—';
+      html += '<tr><td title="' + esc(r.name) + '">' + esc(r.name) + '</td><td>' + esc(fmt(r.tt)) +
+        '</td><td>' + esc(share) + '</td><td>' + esc(money(r.cost)) + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function topWorkspaces(A) {
+    var rows = (A.wsArr || []).filter(function (x) { return x.tt > 0; });
+    rows = rows.slice().sort(function (a, b) { return b.tt - a.tt; }).slice(0, 5);
+    var html = '<div class="tdx-pr-block"><h2>工作空间 TOP 5</h2>';
+    if (!rows.length) {
+      html += '<div class="tdx-pr-empty">无数据</div></div>';
+      return html;
+    }
+    html += '<table class="tdx-pr-tbl"><colgroup><col style="width:50%"><col style="width:26%"><col style="width:24%"></colgroup>' +
+      '<thead><tr><th>名称</th><th>Token</th><th>成本</th></tr></thead><tbody>';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var nm = prettyWs(r.n);
+      html += '<tr><td title="' + esc(nm) + '">' + esc(nm) + '</td><td>' + esc(fmt(r.tt)) +
+        '</td><td>' + esc(money(r.cost)) + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function buildReportHtml(A) {
+    var rd = TD.rangeDates ? TD.rangeDates() : null;
+    var rangeStr = rd ? (fmtDate(rd.lo) + ' → ' + fmtDate(rd.up)) : '—';
+    var genStr = (TD.D && TD.D.gen) ? TD.D.gen : '—';
+
+    var html = '<div class="tdx-pr-head">' +
+      '<h1 class="tdx-pr-title">Token 消耗报告</h1>' +
+      '<div class="tdx-pr-sub">' +
+      '<span>时间区间：' + esc(rangeStr) + '</span>' +
+      '<span>数据生成：' + esc(genStr) + '</span>' +
+      '<span>筛选：' + esc(filterText()) + '</span>' +
+      '</div></div>';
+
+    if (!A) {
+      html += '<div class="tdx-pr-empty">暂无聚合数据</div>' +
+        '<div class="tdx-pr-foot">按牌价估算，不代表实际账单</div>';
+      return html;
+    }
+
+    html += kpiGrid(A);
+    html += '<div class="tdx-pr-tables">' + topModels(A) + topWorkspaces(A) + '</div>';
+    html += '<div class="tdx-pr-foot">按牌价估算，不代表实际账单</div>';
+    return html;
+  }
+
+  /* 确保 #printHead 存在且在 KPI 行之前（报告标题置顶；屏幕下由 CSS 隐藏） */
+  function ensureHeadElement() {
+    var host = doc.querySelector('.macos-window');
+    if (!host) return null;
+    var head = doc.getElementById(HEAD_ID);
+    if (!head) {
+      head = doc.createElement('div');
+      head.id = HEAD_ID;
+      head.setAttribute('aria-hidden', 'true');
+    }
+    var anchor = host.querySelector('.kpis') || host.querySelector('.grid');
+    if (anchor && (head.parentNode !== host || head.nextElementSibling !== anchor)) {
+      host.insertBefore(head, anchor);
+    } else if (!head.parentNode) {
+      host.appendChild(head);
+    }
+    return head;
+  }
+
+  function buildPrintHead() {
+    var head = ensureHeadElement();
+    if (!head) return;
+    head.innerHTML = buildReportHtml(ensureAgg());
+  }
+
+  /* ============================================================
+     3) 打印流程
+     ============================================================ */
+  function runPrint() {
+    buildPrintHead();
+    try { window.print(); } catch (e) {}
+  }
+
+  function closeExportPop() {
+    var p = doc.getElementById('exportPop');
+    if (p && !p.hidden) {
+      p.hidden = true;
+      var eb = doc.getElementById('exportBtn');
+      if (eb) eb.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function bindPop() {
+    var pop = doc.getElementById('exportPop');
+    if (!pop || pop.getAttribute('data-tdx-report') === '1') return;
+    pop.setAttribute('data-tdx-report', '1');
+    pop.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-exp="report"]') : null;
+      if (!t) return;
+      e.stopPropagation();
+      e.preventDefault();
+      closeExportPop();
+      runPrint();
+    });
+  }
+
+  /* Cmd/Ctrl+P 直接打印时也重建报告头 */
+  window.addEventListener('beforeprint', function () { buildPrintHead(); });
+
+  /* 便于外部/自测调用（唯一前缀，不冲突） */
+  window.TDX_PRINT = { build: buildPrintHead, print: runPrint };
+
+  /* ---------- init ---------- */
+  function init() {
+    injectButton();
+    bindPop();
+    ensureHeadElement();
+  }
+  if (doc.readyState === 'loading') {
+    doc.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+
+<!-- ---- price-editor ---- -->
+<script>
+/* ============================================================
+   可编辑牌价（price-editor）
+   独立功能模块：按模型修改输入/输出/缓存命中价（元/百万 token），
+   全站成本即时重算并本机记忆。ES5、零依赖。
+   通过 window.TD 访问核心能力，不修改核心文件。
+   ============================================================ */
+(function () {
+  'use strict';
+
+  if (window.__tdPriceEditor) return;   // 防止重复初始化
+  window.__tdPriceEditor = true;
+
+  var LS_KEY = 'td_prices';
+  var MAX_ROWS = 60;
+  var EPS = 1e-9;
+
+  /* ---------------- localStorage ---------------- */
+  function readStore() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return {};
+    var out = {};
+    for (var k in o) {
+      if (!o.hasOwnProperty(k)) continue;
+      var v = o[k];
+      if (v && v.length === 3) out[k] = [num(v[0]), num(v[1]), num(v[2])];
+    }
+    return out;
+  }
+  function writeStore(obj) {
+    try {
+      var n = 0, k;
+      for (k in obj) if (obj.hasOwnProperty(k)) n++;
+      if (n) localStorage.setItem(LS_KEY, JSON.stringify(obj));
+      else localStorage.removeItem(LS_KEY);
+    } catch (e) {}
+  }
+  function storeCount() {
+    var o = readStore(), n = 0, k;
+    for (k in o) if (o.hasOwnProperty(k)) n++;
+    return n;
+  }
+
+  /* ---------------- 数值工具 ---------------- */
+  function num(v) {
+    var n = parseFloat(v);
+    if (!isFinite(n) || n < 0) return 0;
+    return Math.round(n * 1000) / 1000;   // 允许 3 位小数
+  }
+  function numStr(n) {
+    n = Math.round((Number(n) || 0) * 1000) / 1000;
+    return String(n);
+  }
+  function samePrice(a, b) {
+    return Math.abs((a[0] || 0) - (b[0] || 0)) < EPS &&
+      Math.abs((a[1] || 0) - (b[1] || 0)) < EPS &&
+      Math.abs((a[2] || 0) - (b[2] || 0)) < EPS;
+  }
+
+  /* ---------------- 即时生效 ----------------
+     主线集成修复：核心 rebuildPrices() 现在每次重读 localStorage 并触发
+     renderAll，保存 / 恢复默认后调用它即可全站生效；家族合并模块监听
+     td-prices-changed 重建家族加权价。此处不再做数据集覆盖，避免两个
+     功能的数据集互相踩踏（旧实现会在家族模式下用过期基础集覆盖 TD.D）。 */
+  function applyPrices() {
+    refreshBtn();
+  }
+
+  /* ---------------- 徽标（是否存在自定义牌价） ---------------- */
+  var btn = null;
+  function refreshBtn() {
+    if (!btn) return;
+    var on = storeCount() > 0;
+    if (on) btn.classList.add('on'); else btn.classList.remove('on');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? '编辑牌价（已自定义 ' + storeCount() + ' 个模型）' : '编辑牌价';
+  }
+
+  /* ---------------- 模型行数据 ----------------
+     始终按「原始模型」编辑：核心 `MP_RAW` 与成本都按原始模型牌价计算，
+     家族模式下的模型名只是展示聚合，编辑家族名不会影响任何成本。 */
+  function windowModels() {
+    var raw = TD.RAW;
+    var out = [];
+    if (!raw || !raw.models || !raw.sess) return out;
+    var c = TD.cut(), hi = TD.cutHi();
+    var tot = new Array(raw.models.length).fill(0);
+    for (var s = 0; s < raw.sess.length; s++) {
+      var rows = raw.sess[s].r || [];
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j], ts = r[0] * 60000;
+        if (ts < c || ts >= hi) continue;
+        tot[r[1]] += r[2] || 0;
+      }
+    }
+    for (var i = 0; i < raw.models.length; i++) {
+      if (tot[i] > 0) out.push({ mi: i, name: raw.models[i], tt: tot[i] });
+    }
+    out.sort(function (a, b) { return b.tt - a.tt; });
+    return out;
+  }
+
+  /* ---------------- 构建 DOM ---------------- */
+  var modal, rowsEl, searchEl, hintEl, FOCUS_PREV = null;
+
+  function buildButton() {
+    if (document.getElementById('priceBtn')) { btn = document.getElementById('priceBtn'); return; }
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-btn';
+    btn.id = 'priceBtn';
+    btn.title = '编辑牌价';
+    btn.setAttribute('aria-label', '编辑牌价');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = '¥';
+    var exp = document.getElementById('exportBtn');
+    var wrap = exp && exp.closest ? exp.closest('.mf-wrap') : null;
+    if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(btn, wrap);
+    else {
+      var controls = document.querySelector('.controls') || document.querySelector('.toolbar');
+      if (controls) controls.appendChild(btn);
+      else document.body.appendChild(btn);
+    }
+  }
+
+  function buildModal() {
+    if (document.getElementById('priceModal')) { modal = document.getElementById('priceModal'); return; }
+    modal = document.createElement('div');
+    modal.id = 'priceModal';
+    modal.className = 'modal';
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="modal-mask" data-priceclose="1"></div>' +
+      '<div class="modal-box px-box" role="dialog" aria-modal="true" aria-labelledby="priceTitle">' +
+        '<div class="modal-head"><strong id="priceTitle">可编辑牌价</strong>' +
+          '<button type="button" class="modal-x" data-priceclose="1" aria-label="关闭">×</button></div>' +
+        '<div class="px-sub">仅本机浏览器生效 · 按牌价估算，不代表实际账单</div>' +
+        '<input type="search" id="priceSearch" class="px-search" placeholder="搜索模型…" aria-label="搜索模型" autocomplete="off">' +
+        '<div class="px-head" aria-hidden="true"><span>模型</span><span>输入</span><span>输出</span><span>缓存命中</span></div>' +
+        '<div class="px-body" id="priceRows"></div>' +
+        '<div class="px-foot">' +
+          '<span class="px-hint" id="priceHint"></span>' +
+          '<span class="px-actions">' +
+            '<button type="button" class="chip" id="priceReset">恢复默认</button>' +
+            '<button type="button" class="chip" id="priceCancel" data-priceclose="1">取消</button>' +
+            '<button type="button" class="chip px-save" id="priceSave">保存</button>' +
+          '</span>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    rowsEl = document.getElementById('priceRows');
+    searchEl = document.getElementById('priceSearch');
+    hintEl = document.getElementById('priceHint');
+  }
+
+  function renderRows() {
+    if (!rowsEl) return;
+    var list = windowModels();
+    var shown = list.slice(0, MAX_ROWS);
+    var html = shown.map(function (x) {
+      /* base=默认牌价（data-orig 用于判断「恢复默认」）；eff=当前生效价（含本机覆盖）。 */
+      var base = TD.basePriceOf ? TD.basePriceOf(x.name) : TD.priceOf(x.name);
+      var eff = TD.priceOf(x.name);
+      var ci = x.mi;
+      try { if (window.TD_FAMILY && TD_FAMILY.isOn()) { var fi = TD.D.models.indexOf(TD_FAMILY.normalize(x.name)); if (fi >= 0) ci = fi; } } catch (e) {}
+      var color = TD.colorOf ? TD.colorOf(ci) : 'var(--accent)';
+      var nm = TD.esc(x.name);
+      return '<div class="px-row" data-mi="' + x.mi + '" data-model="' + nm + '" data-orig="' + numStr(base[0]) + '|' + numStr(base[1]) + '|' + numStr(base[2]) + '">' +
+        '<div class="px-name"><span class="px-dot" style="background:' + color + '"></span>' +
+          '<span class="px-mname" title="' + nm + '">' + nm + '</span>' +
+          '<span class="px-tok">' + TD.fmt(x.tt) + '</span></div>' +
+        '<input type="number" class="px-in" data-k="0" step="0.01" min="0" value="' + numStr(eff[0]) + '" aria-label="' + nm + ' 输入价（元/百万 token）">' +
+        '<input type="number" class="px-in" data-k="1" step="0.01" min="0" value="' + numStr(eff[1]) + '" aria-label="' + nm + ' 输出价（元/百万 token）">' +
+        '<input type="number" class="px-in" data-k="2" step="0.01" min="0" value="' + numStr(eff[2]) + '" aria-label="' + nm + ' 缓存命中价（元/百万 token）">' +
+      '</div>';
+    }).join('');
+    rowsEl.innerHTML = html || '<div class="px-empty">当前时间范围没有可编辑的模型</div>';
+    var hint = list.length > MAX_ROWS ? ('仅显示前 ' + MAX_ROWS + ' 个模型（共 ' + list.length + '），可用搜索缩小范围') : '';
+    try { if (window.TD_FAMILY && TD_FAMILY.isOn()) hint = (hint ? hint + ' · ' : '') + '家族合并模式下仍按原始模型编辑与计价'; } catch (e) {}
+    hintEl.textContent = hint;
+    if (searchEl) searchEl.value = '';
+    filterRows('');
+  }
+
+  function filterRows(q) {
+    if (!rowsEl) return;
+    q = String(q || '').toLowerCase();
+    var rows = rowsEl.querySelectorAll('.px-row');
+    for (var i = 0; i < rows.length; i++) {
+      var name = (rows[i].getAttribute('data-model') || '').toLowerCase();
+      rows[i].style.display = (!q || name.indexOf(q) >= 0) ? '' : 'none';
+    }
+  }
+
+  /* ---------------- 打开/关闭 ---------------- */
+  function openModal() {
+    if (!modal) return;
+    renderRows();
+    FOCUS_PREV = document.activeElement;
+    modal.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    if (searchEl) setTimeout(function () { try { searchEl.focus(); searchEl.select(); } catch (e) {} }, 20);
+  }
+  function closeModal() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    try {
+      if (FOCUS_PREV && FOCUS_PREV.focus && document.body.contains(FOCUS_PREV)) FOCUS_PREV.focus();
+      else if (btn && btn.focus) btn.focus();
+    } catch (e) {}
+    FOCUS_PREV = null;
+  }
+  function isOpen() { return modal && !modal.hidden; }
+
+  /* ---------------- 保存 / 恢复默认 ---------------- */
+  function collectEdits() {
+    var store = readStore();   // 先保留其它窗口已存的项
+    var rows = rowsEl ? rowsEl.querySelectorAll('.px-row') : [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var name = row.getAttribute('data-model');
+      if (!name) continue;
+      var ins = row.querySelectorAll('.px-in');
+      if (ins.length < 3) continue;
+      var val = [num(ins[0].value), num(ins[1].value), num(ins[2].value)];
+      var orig = String(row.getAttribute('data-orig') || '0|0|0').split('|').map(num);
+      if (samePrice(val, orig)) { if (store[name]) delete store[name]; }
+      else { store[name] = val; }
+    }
+    return store;
+  }
+
+  function commit(store, forceDefaults) {
+    writeStore(store);
+    try { TD.rebuildPrices(); } catch (e) {}          // 重读 localStorage 并全站重算
+    applyPrices();                                     // 刷新徽标
+    try {
+      var ev = new window.CustomEvent('td-prices-changed', { detail: { prices: readStore() } });
+      document.dispatchEvent(ev);
+    } catch (e2) {
+      try {
+        var ev2 = document.createEvent('Event');
+        ev2.initEvent('td-prices-changed', true, true);
+        document.dispatchEvent(ev2);
+      } catch (e3) {}
+    }
+    refreshBtn();
+  }
+
+  function onSave() {
+    var store = collectEdits();
+    commit(store);
+    closeModal();
+    var n = 0, k;
+    for (k in store) if (store.hasOwnProperty(k)) n++;
+    TD.toast(n ? ('已保存 ' + n + ' 个模型牌价') : '牌价未变化');
+  }
+
+  function onReset() {
+    writeStore({});
+    try { TD.rebuildPrices(); } catch (e) {}
+    applyPrices();       // 刷新徽标（重算由 rebuildPrices 完成）
+    try {
+      var ev = new window.CustomEvent('td-prices-changed', { detail: { prices: {} } });
+      document.dispatchEvent(ev);
+    } catch (e2) {}
+    refreshBtn();
+    renderRows();        // 重开/刷新模态数值
+    TD.toast('已恢复默认牌价');
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  function bind() {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (isOpen()) closeModal(); else openModal();
+    });
+
+    modal.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('[data-priceclose]')) { closeModal(); return; }
+      var id = t && t.id;
+      if (id === 'priceSave') { onSave(); return; }
+      if (id === 'priceReset') { onReset(); return; }
+    });
+
+    searchEl.addEventListener('input', function () { filterRows(searchEl.value.trim()); });
+
+    // Escape / 焦点陷阱：用捕获阶段抢在核心 document keydown 之前，避免误触发核心的 Esc 导航
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
+      if (e.key === 'Escape' || e.keyCode === 27) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModal();
+        return;
+      }
+      if (e.key === 'Tab' || e.keyCode === 9) {
+        var f = modal.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])');
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }, true);
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function init() {
+    if (!window.TD) return;
+    buildButton();
+    buildModal();
+    bind();
+    refreshBtn();
+    // 页面初始若已带自定义牌价，核心初始化时会自行应用；这里仅同步徽标。
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
 </script>
 </body>
 </html>

@@ -98,7 +98,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertIn('id="costCard"', self.html)
         self.assertIn('id="insights"', self.html)
         self.assertIn('id="cmdModal"', self.html)
-        self.assertLess(len(self.html), 180_000)
+        self.assertIn('TD_FAMILY', self.html)
+        self.assertIn('TD_DENSITY', self.html)
+        self.assertIn('TDX_PRINT', self.html)
+        self.assertIn('tdx-pr-title', self.html)
+        self.assertLess(len(self.html), 300_000)
 
     def test_standalone_inlines_data(self):
         out2 = os.path.join(self.tmp, "standalone", "token-dashboard.html")
