@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-td-app="1">
+<head>
+<meta charset="utf-8">
+<script>
+/* 站点注入层自净化（尽早执行）：
+   1) 提前置位中和标志，阻止 v2read / v2darkfix / v2gridfix 接管本页；
+   2) 移除注入的 v2-theme-layer.css —— 它用 html[data-theme] .card 等高优先级规则
+      覆盖看板自带的玻璃拟态与设计令牌。看板自带完整主题系统，不依赖该样式表。 */
+(function () {
+  window.__v2ReadInited = 1; window.__v2DarkFix = 1; window.__v2gf = 1;
+  var RE = /v2-theme-layer\.css/;
+  function kill(n) {
+    if (n && n.nodeType === 1 && n.tagName === 'LINK' && RE.test(n.getAttribute('href') || '')) n.remove();
+  }
+  var head = document.head || document.getElementsByTagName('head')[0];
+  new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) {
+      var a = ms[i].addedNodes;
+      for (var j = 0; j < a.length; j++) kill(a[j]);
+    }
+  }).observe(head, { childList: true });
+  var ls = head.querySelectorAll('link[href*="v2-theme-layer.css"]');
+  for (var i = 0; i < ls.length; i++) ls[i].remove();
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex,nofollow">
+<meta name="v2-toc" content="off"><!-- 站点注入器：本页自带布局，不注入目录 -->
+<title>Token 消耗看板</title>
+<style>
+/* ============================================================
+   Token Dashboard · design tokens
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg1:#e9eef7; --bg2:#f5f7fb; --bg3:#fbf7f1;
+  --win:rgba(255,255,255,.78);
+  --card:rgba(255,255,255,.72);
+  --card2:rgba(255,255,255,.52);
+  --border:rgba(15,23,42,.075);
+  --border2:rgba(15,23,42,.11);
+  --border3:rgba(15,23,42,.055);
+  --t1:#1d1d1f; --t2:#5c5c63; --t3:#86868b; --t4:#a5a5ab; --t5:#8e8e93;
+  --accent:#0a84ff; --accent2:#0066cc; --accent-soft:rgba(10,132,255,.12);
+  --warm:#ff9f0a; --red:#ff453a; --green:#28a745;
+  --row:rgba(15,23,42,.028); --empty:rgba(15,23,42,.04); --hover:rgba(15,23,42,.028);
+  --focus:rgba(10,132,255,.38); --sep:rgba(15,23,42,.1);
+  --tipbg:rgba(29,29,31,.94); --tiptc:#fff;
+  --bar:rgba(246,247,249,.74); --hair:rgba(15,23,42,.1);
+  --shadow:0 28px 80px rgba(30,45,80,.16),0 4px 16px rgba(0,0,0,.06);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:18px;
+  --card-radius:14px;
+  --gap:14px;
+}
+body.dark{
+  --bg1:#0c0e12; --bg2:#14161b; --bg3:#1a171c;
+  --win:rgba(28,29,33,.88);
+  --card:rgba(40,42,47,.72);
+  --card2:rgba(48,50,56,.45);
+  --border:rgba(255,255,255,.09);
+  --border2:rgba(255,255,255,.14);
+  --border3:rgba(255,255,255,.055);
+  --t1:#f5f5f7; --t2:#c7c7cc; --t3:#8e8e93; --t4:#6e6e73; --t5:#8e8e93;
+  --accent:#4da3ff; --accent2:#0a84ff; --accent-soft:rgba(10,132,255,.22);
+  --warm:#ffb340; --red:#ff6961; --green:#4cd964;
+  --row:rgba(255,255,255,.045); --empty:rgba(255,255,255,.04); --hover:rgba(255,255,255,.04);
+  --focus:rgba(10,132,255,.55); --sep:rgba(255,255,255,.12);
+  --tipbg:rgba(240,240,245,.95); --tiptc:#141416;
+  --bar:rgba(34,35,40,.72); --hair:rgba(255,255,255,.1);
+  --shadow:0 30px 90px rgba(0,0,0,.5),0 4px 16px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+html{background:#e9eef7}
+html[data-theme="dark"]{background:#0c0e12}
+body{
+  min-height:100vh;
+  font-family:var(--font);
+  font-size:13px; line-height:1.45;
+  color:var(--t1);
+  background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 42%,var(--bg3) 100%);
+  padding:0; margin:0;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility; font-variant-numeric:tabular-nums;
+  letter-spacing:-.01em;
+  overflow-x:hidden;
+}
+body.dark{background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+::selection{background:var(--accent-soft)}
+
+/* ============================================================
+   Window chrome
+   ============================================================ */
+.macos-window{
+  position:relative; max-width:1680px; margin:24px auto;
+  background:var(--win);
+  border:1px solid var(--hair); border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:0 20px 28px;
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  backdrop-filter:blur(30px) saturate(180%);
+}
+.macos-bar{
+  position:sticky; top:0; z-index:60;
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  height:48px; margin:0 -20px 18px; padding:0 20px;
+  background:var(--bar);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  border-bottom:1px solid var(--hair);
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.macos-lights{display:flex;gap:9px;justify-self:start}
+.macos-lights .dot{width:13px;height:13px;border-radius:50%;position:relative;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18);transition:filter .15s}
+.macos-lights .red{background:#ff5f57}
+.macos-lights .yellow{background:#febc2e}
+.macos-lights .green{background:#28c840}
+.macos-lights .dot:hover{filter:brightness(.94)}
+.macos-lights .dot:hover::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;line-height:1;color:rgba(0,0,0,.55)}
+.macos-lights .red:hover::after{content:'\00d7'}
+.macos-lights .yellow:hover::after{content:'\2212'}
+.macos-lights .green:hover::after{content:'\002b'}
+.macos-title{justify-self:center;font-size:14px;font-weight:650;letter-spacing:-.01em;color:var(--t1);white-space:nowrap}
+.macos-trailing{justify-self:end;display:flex;align-items:center;gap:10px}
+.macos-trailing .upd{font-size:11px;font-weight:500;color:var(--t3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.macos-trailing .back{font-size:11px;color:var(--t3);white-space:nowrap}
+.macos-trailing .back:hover{color:var(--accent)}
+
+/* ============================================================
+   Toolbar / controls
+   ============================================================ */
+.toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.toolbar .title{min-width:0}
+.toolbar h1{font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.toolbar .sub{font-size:11.5px;color:var(--t3);margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar .sub .dotsep{color:var(--t4)}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:inline-flex;background:rgba(120,120,128,.12);border-radius:10px;padding:2px;gap:2px}
+body.dark .seg{background:rgba(120,120,128,.24)}
+.seg button{border:0;background:transparent;color:var(--t2);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.seg button:hover{background:rgba(120,120,128,.12);color:var(--t1)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--t1);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.05)}
+body.dark .seg button[aria-pressed="true"]{background:rgba(74,74,80,.95)}
+.datewrap{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--border2);border-radius:9px;padding:2px 5px}
+.datewrap .sep{font-size:10.5px;color:var(--t4);padding:0 1px}
+.datepick{border:0;background:transparent;color:var(--t2);font-size:11.5px;padding:4px 3px;border-radius:6px;outline:none;min-width:104px;font-variant-numeric:tabular-nums}
+.datepick:focus{background:var(--accent-soft);color:var(--t1)}
+.datepick::-webkit-calendar-picker-indicator{opacity:.5;cursor:pointer}
+.chip{border:1px solid var(--border2);background:var(--card);color:var(--t2);font-size:11.5px;padding:4px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.chip:hover{border-color:var(--focus);color:var(--t1)}
+.chip[aria-pressed="true"],.chip.on{background:var(--accent-soft);color:var(--accent2);border-color:rgba(10,132,255,.4);font-weight:600}
+body.dark .chip[aria-pressed="true"],body.dark .chip.on{color:var(--accent)}
+.chip.ghost{background:transparent}
+.range-chip{display:none;align-items:center;gap:6px;font-size:11.5px;color:var(--accent2);background:var(--accent-soft);border:1px solid rgba(10,132,255,.28);border-radius:999px;padding:3px 10px}
+body.dark .range-chip{color:var(--accent)}
+.range-chip button{border:0;background:transparent;color:inherit;font-size:14px;line-height:1;padding:0 0 0 2px}
+.theme-btn{border:1px solid var(--border2);background:var(--card);color:var(--t2);font-size:11.5px;padding:4px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:5px}
+.theme-btn:hover{border-color:var(--focus);color:var(--t1)}
+.theme-btn .ico{font-size:12px}
+
+/* ============================================================
+   KPI
+   ============================================================ */
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{min-width:0;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 14px 11px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+body.dark .kpi::after{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.kpi .k{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.kpi .v{font-size:22px;font-weight:650;color:var(--t1);margin-top:5px;white-space:nowrap;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:12px;font-weight:600;color:var(--t3);margin-left:3px;letter-spacing:0}
+.kpi .s{font-size:10.5px;color:var(--t4);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ============================================================
+   Cards / grid
+   ============================================================ */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:stretch}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--card-radius);padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 30px rgba(0,0,0,.04);min-width:0;display:flex;flex-direction:column}
+.span7{grid-column:span 7}.span5{grid-column:span 5}.span6{grid-column:span 6}.span12{grid-column:span 12}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;min-height:22px}
+.card-head h2{font-size:13.5px;font-weight:650;color:var(--t2);letter-spacing:0}
+.card-head .caption{font-size:10.5px;color:var(--t3)}
+.card-note{font-size:10.5px;color:var(--t3);line-height:1.55;margin-top:8px}
+
+/* ============================================================
+   Heatmap
+   ============================================================ */
+.band4{display:flex;gap:6px;margin-bottom:10px}
+.b4{flex:1;min-width:0;background:var(--card2);border:1px solid var(--border3);border-radius:8px;padding:5px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.b4k{font-size:10px;color:var(--t3);white-space:nowrap}
+.b4v{font-size:12px;font-weight:650;color:var(--t1);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bandbar{display:flex;height:5px;border-radius:3px;overflow:hidden;margin:0 0 10px;background:var(--empty)}
+.bandbar i{display:block;height:100%}
+.heat-wrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--border3);border-radius:10px;padding:6px 8px;background:var(--card2)}
+.hhead{display:flex;gap:2px;margin:0 1px 4px;padding:0 2px 0 48px}
+.hhead span{flex:1;min-width:0;text-align:left;font-size:9px;color:var(--t4);font-variant-numeric:tabular-nums}
+.hrow{display:flex;align-items:center;gap:2px;margin-bottom:-1px}
+.hlab{width:46px;flex:none;font-size:10px;color:var(--t3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hlab .wd{color:var(--t4);font-size:9px;margin-left:2px}
+.hcells{flex:1;display:flex;gap:2px;min-width:0}
+.hcell{flex:1;height:9px;border-radius:1px;background:var(--empty);cursor:default;transition:transform .08s}
+.hcell:hover{transform:scaleY(1.25);outline:1px solid var(--focus)}
+.hrow.today .hlab{color:var(--accent2);font-weight:650}
+body.dark .hrow.today .hlab{color:var(--accent)}
+.legend{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--t3);white-space:nowrap}
+.legend i{width:12px;height:9px;border-radius:2px;display:inline-block}
+
+/* ============================================================
+   Workspace panel
+   ============================================================ */
+.panel-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.panel-tools input[type="search"]{border:1px solid var(--border2);border-radius:8px;padding:4px 9px;font-size:11.5px;width:112px;background:var(--card);color:var(--t1);outline:none}
+.panel-tools input[type="search"]:focus{border-color:var(--accent)}
+.panel-tools select{border:1px solid var(--border2);border-radius:7px;padding:3px 4px;font-size:10.5px;background:var(--card);color:var(--t2);outline:none}
+.crumb{display:none;align-items:center;gap:8px;font-size:11.5px;color:var(--t3);margin-bottom:8px;flex-wrap:wrap}
+.crumb.on{display:flex}
+.crumb a{color:var(--t2);cursor:pointer}
+.crumb a:hover{color:var(--accent2)}
+.crumb .cur{color:var(--accent2);font-weight:600;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.dark .crumb .cur{color:var(--accent)}
+.crumb .sep{color:var(--sep)}
+.panel-scroll{flex:1;min-height:220px;overflow:auto;border:1px solid var(--border3);border-radius:10px;padding:4px 10px;background:var(--card2)}
+.wcard{display:grid;grid-template-columns:minmax(0,1.7fr) 84px 108px minmax(0,1.25fr);gap:10px;align-items:center;padding:7px 2px;border:0;border-bottom:1px solid var(--row);background:transparent;width:100%;text-align:left;font:inherit;color:inherit}
+.wcard:hover,.wcard:focus-visible{background:var(--hover)}
+.wc-nm{min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t1)}
+.wc-tt{text-align:right;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wc-meta{text-align:right;font-size:10.5px;color:var(--t3);white-space:nowrap}
+.wviz{display:flex;gap:2px;min-width:0;overflow:hidden}
+.wday{display:flex;gap:1px;flex:1;min-width:0}
+.wcell{flex:1;min-width:0;height:10px;border-radius:1px;background:var(--empty)}
+.more-row{padding:10px;text-align:center}
+.panel-foot{font-size:10px;color:var(--t4);padding:7px 2px 2px;border-top:1px solid var(--row);text-align:right}
+.empty{font-size:12px;color:var(--t3);padding:26px 0;text-align:center}
+
+/* ============================================================
+   Detail (scatter / table)
+   ============================================================ */
+.view-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.view-t{font-size:13.5px;font-weight:650;line-height:1.35}
+.view-m{font-size:11px;color:var(--t3);margin-top:3px}
+.view-actions{display:flex;gap:6px;align-items:center}
+.rt-wrap{max-height:340px;overflow:auto;border:1px solid var(--border3);border-radius:10px}
+table.rt{width:100%;border-collapse:collapse;font-size:11px}
+table.rt th{position:sticky;top:0;z-index:1;background:var(--card);text-align:right;color:var(--t3);font-weight:600;padding:6px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.rt th:first-child,table.rt td:first-child{text-align:left}
+table.rt td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--row);white-space:nowrap;font-variant-numeric:tabular-nums}
+table.rt tr:hover td{background:var(--hover)}
+
+/* ============================================================
+   Model distribution
+   ============================================================ */
+.md-table{display:flex;flex-direction:column}
+.md-head,.md-row{display:grid;grid-template-columns:minmax(120px,1.6fr) 72px 78px 78px minmax(140px,1.6fr);gap:10px;align-items:center}
+.md-head{font-size:10px;color:var(--t3);font-weight:600;padding:0 2px 5px;border-bottom:1px solid var(--border)}
+.md-row{padding:6px 2px;border-bottom:1px solid var(--row)}
+.md-row:last-child{border-bottom:0}
+.md-name{font-size:12px;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-num{text-align:right;font-size:11.5px;color:var(--t1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.md-num.sub{color:var(--t3);font-size:10.5px}
+.md-spark{height:26px;min-width:0}
+.md-spark svg{display:block;width:100%;height:100%}
+
+/* ============================================================
+   Daily model cards
+   ============================================================ */
+.t5{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:6px 9px;min-width:0;text-align:left;font:inherit;color:inherit}
+.t5:hover{border-color:var(--focus)}
+.t5[aria-pressed="true"]{background:var(--accent-soft);border-color:rgba(10,132,255,.4)}
+.t5 .k{font-size:10.5px;color:var(--t5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.t5 .k i{width:7px;height:7px;border-radius:2px;flex:none}
+.t5 .v{font-size:11px;font-weight:650;color:var(--t2);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.t5[aria-pressed="true"] .k,.t5[aria-pressed="true"] .v{color:var(--accent2)}
+body.dark .t5[aria-pressed="true"] .k,body.dark .t5[aria-pressed="true"] .v{color:var(--accent)}
+.top-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:12px}
+
+/* ============================================================
+   Tooltip / boot / fatal
+   ============================================================ */
+#tip{position:fixed;background:var(--tipbg);color:var(--tiptc);padding:8px 10px;border-radius:9px;font-size:11px;pointer-events:none;opacity:0;transition:opacity .08s;white-space:pre;z-index:999;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:min(420px,80vw);font-variant-numeric:tabular-nums}
+#boot{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg2);color:var(--t2);font-size:12.5px;transition:opacity .35s}
+#boot.gone{opacity:0;pointer-events:none}
+.spinner{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--border2);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#fatal{display:none;margin:40px 0;padding:18px;border:1px solid rgba(255,69,58,.35);background:rgba(255,69,58,.08);border-radius:12px;color:var(--red);font-size:12.5px;line-height:1.6;white-space:pre-wrap}
+#fatal.on{display:block}
+.footer{margin-top:16px;font-size:10.5px;color:var(--t4);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.footer code{font-family:var(--mono);font-size:10px}
+
+/* ============================================================
+   Site-injection neutralizers (TOC / FABs / reading progress)
+   ============================================================ */
+body.td-app .v2-toc,
+body.td-app #v2-progress,
+body.td-app #v2-resume,
+body.td-app #v2-share-fab,
+body.td-app #v2-theme-fab,
+body.td-app .v2-style-fab,
+body.td-app .v2-topbar,
+body.td-app .v2-toast,
+body.td-app .v2-share-fb{display:none!important}
+/* 站点注入器以「与注入 FAB 重叠」为由隐藏了 #themeBtn；注入 FAB 已被本页清除，保留看板自带主题钮 */
+@media screen{
+  body.td-app .toolbar .controls #themeBtn.theme-btn{display:inline-flex!important}
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width:1200px){
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpi:nth-child(n+5){grid-column:span 1}
+  .kpi:last-child{grid-column:span 1}
+  .span7,.span5,.span6{grid-column:span 12}
+  .panel-scroll{max-height:420px}
+}
+@media (max-width:900px){
+  .macos-window{margin:14px;padding:0 14px 20px}
+  .macos-bar{margin:0 -14px 14px;padding:0 14px;height:44px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:11px 12px}
+  .kpi .v{font-size:20px}
+  .kpi:last-child{grid-column:1/-1}
+  .toolbar{align-items:flex-start}
+  .controls{justify-content:flex-start;width:100%}
+  .datewrap{flex:1 1 100%;min-width:210px}
+  .datepick{flex:1;min-width:0}
+}
+@media (max-width:700px){
+  .macos-window{margin:8px;padding:0 10px 16px;border-radius:14px}
+  .macos-bar{height:42px;margin:0 -10px 12px;padding:0 10px;border-radius:14px 14px 0 0;grid-template-columns:auto 1fr auto}
+  .macos-title{justify-self:center;font-size:12.5px}
+  .macos-trailing .upd{font-size:9.5px}
+  .macos-trailing .back{display:none}
+  .toolbar h1{font-size:18px}
+  .toolbar .sub{font-size:10.5px}
+  .card{padding:12px 12px;border-radius:12px}
+  .card-head h2{font-size:12.5px}
+  .heat-wrap{max-height:360px}
+  .hlab{width:40px;font-size:9px}
+  .hlab .wd{display:none}
+  .hhead{padding-left:42px}
+  .hcell{height:8px}
+  .band4{gap:4px}
+  .b4{padding:4px 6px}
+  .b4k{font-size:9px}
+  .b4v{font-size:10.5px}
+  .wcard{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm tt" "meta meta" "viz viz";gap:3px 8px;padding:8px 2px}
+  .wc-nm{grid-area:nm}
+  .wc-tt{grid-area:tt}
+  .wc-meta{grid-area:meta;text-align:left}
+  .wviz{grid-area:viz}
+  .wcell{height:7px}
+  .panel-scroll{max-height:380px;padding:4px 8px}
+  .panel-tools{width:100%}
+  .panel-tools input[type="search"]{flex:1;width:auto;min-width:120px}
+  .md-head{display:none}
+  .md-row{grid-template-columns:minmax(0,1fr) 56px 62px 62px;grid-template-areas:"name n p50 p90" "spark spark spark spark";gap:3px 8px;padding:7px 2px}
+  .md-name{grid-area:name}
+  .md-row .md-num:nth-child(2){grid-area:n}
+  .md-row .md-num:nth-child(3){grid-area:p50}
+  .md-row .md-num:nth-child(4){grid-area:p90}
+  .md-spark{grid-area:spark;height:20px}
+  .view-h{flex-direction:column}
+  .view-actions{width:100%;justify-content:flex-start}
+  .rt-wrap{max-height:300px}
+  .top-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer{font-size:9.5px}
+}
+@media (max-width:430px){
+  .macos-window{margin:5px;padding:0 8px 12px;border-radius:12px}
+  .macos-bar{height:40px;margin:0 -8px 10px;padding:0 8px;border-radius:12px 12px 0 0}
+  .kpi .v{font-size:18px}
+  .kpi .s{display:none}
+  .seg button{padding:5px 9px;font-size:11px}
+  .datewrap{min-width:0;width:100%}
+  .datepick{min-width:0}
+  .top-cards{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+@media print{
+  body{background:#fff}
+  .macos-bar,.toolbar .controls,.panel-tools,.view-actions,.theme-btn{display:none!important}
+  .macos-window{box-shadow:none;border:0;max-width:none;margin:0;padding:0}
+  .card{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body class="td-app">
+<div id="boot"><div class="spinner" aria-hidden="true"></div><p>正在加载 Token 数据…</p></div>
+
+<div class="macos-window">
+  <div class="macos-bar">
+    <div class="macos-lights" aria-hidden="true"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span></div>
+    <div class="macos-title">Token 消耗看板</div>
+    <div class="macos-trailing"><span class="upd" id="barUpd">数据更新 · —</span><a class="back" href="/web/">返回站点</a></div>
+  </div>
+
+  <header class="toolbar">
+    <div class="title">
+      <h1>Token 消耗看板</h1>
+      <div class="sub"><span id="genAt">数据截至 —</span><span class="dotsep">·</span><span>请求级真实 usage</span><span class="dotsep">·</span><span id="rangeInfo">—</span></div>
+    </div>
+    <div class="controls">
+      <div class="seg" id="winSeg" role="group" aria-label="时间范围">
+        <button type="button" data-w="1" aria-pressed="false">1 天</button>
+        <button type="button" data-w="3" aria-pressed="false">3 天</button>
+        <button type="button" data-w="7" aria-pressed="false">近 7 天</button>
+        <button type="button" data-w="30" aria-pressed="true">近 30 天</button>
+      </div>
+      <div class="datewrap">
+        <input type="date" id="dStart" class="datepick" aria-label="起始日期">
+        <span class="sep">至</span>
+        <input type="date" id="dEnd" class="datepick" aria-label="结束日期">
+      </div>
+      <span class="range-chip" id="rangeChip">自定义范围<button type="button" id="rangeReset" aria-label="清除自定义范围">×</button></span>
+      <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false"><span class="ico" aria-hidden="true">◐</span><span class="lbl">深色</span></button>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="关键指标"></section>
+  <div id="fatal" role="alert"></div>
+
+  <div class="grid">
+    <section class="card span7" id="heatCard">
+      <div class="card-head"><h2>日活分布</h2><div class="legend" id="heatLegend"></div></div>
+      <div class="band4" id="band4"></div>
+      <div class="bandbar" id="bandbar"></div>
+      <div class="hhead" id="hhead"></div>
+      <div class="heat-wrap" id="heatWrap" role="img" aria-label="按天和时段的 token 热力图，颜色越深用量越大"></div>
+    </section>
+
+    <section class="card span5">
+      <div class="card-head">
+        <h2>工作空间活跃分布</h2>
+        <div class="panel-tools" id="wsTools">
+          <div class="seg" id="wsModeSeg" role="group" aria-label="列表模式">
+            <button type="button" data-m="ses" aria-pressed="false">按会话</button>
+            <button type="button" data-m="ws" aria-pressed="true">按工作空间</button>
+          </div>
+          <input type="search" id="wsSearch" placeholder="搜索…" aria-label="搜索工作空间或会话">
+          <span id="wsSorts" style="display:none">
+            <button type="button" class="chip" data-s="tt" aria-pressed="true">按 Token</button>
+            <button type="button" class="chip" data-s="n" aria-pressed="false">按会话数</button>
+          </span>
+          <select id="wsMult" title="可视化倍率：每小时的色块数" aria-label="可视化倍率">
+            <option value="1">1X</option><option value="2">2X</option><option value="3" selected>3X</option><option value="4">4X</option><option value="5">5X</option>
+          </select>
+        </div>
+      </div>
+      <div class="crumb" id="crumb"></div>
+      <div class="panel-scroll" id="panelScroll"><div id="panel"></div></div>
+    </section>
+
+    <section class="card span5">
+      <div class="card-head"><h2>0–24 时 · 模型分布</h2><div class="legend" id="rdLegend" style="flex-wrap:wrap;justify-content:flex-end;gap:8px"></div></div>
+      <svg id="rdSvg" width="100%" height="320" role="img" aria-label="各模型在 0 到 24 时的 token 分布山脊图"></svg>
+      <div class="card-note">对数纵轴 · 点击图例可高亮单模型 · 悬停看窗口合计与峰值时段</div>
+    </section>
+
+    <section class="card span7">
+      <div class="card-head"><h2>每日模型用量</h2><span class="caption" id="dmCap"></span></div>
+      <svg id="dmSvg" width="100%" height="260" role="img" aria-label="每日各模型 token 用量堆叠柱状图"></svg>
+      <div class="card-note">x=日期（最新在右）· y=当日 Token · 颜色=模型 · 点击下方卡片高亮单模型</div>
+      <div class="top-cards" id="top5"></div>
+    </section>
+
+    <section class="card span12">
+      <div class="card-head"><h2>单次请求大小分布</h2><span class="caption" id="mdCap"></span></div>
+      <div class="md-table" id="mdTable"></div>
+      <div class="card-note">每模型一条分布形状（各自归一、横轴对数）· 竖线=该模型 50% · 灰点=90% · 数值为 token 分位值。</div>
+    </section>
+  </div>
+
+  <div class="footer">
+    <span>数据源：~/.workbuddy/projects/**/*.jsonl · 请求级真实 usage · 金额按牌价估算</span>
+    <span>生成器 <code>token-dashboard v2.0</code> · <span id="footGen">—</span></span>
+  </div>
+</div>
+
+<div id="tip" role="tooltip"></div>
+
+<script src="data/token-data.js?v=__GEN_MS__"></script>
+<script>
+/* ===== token-dash decoder v2: col-delta-varint-b64 ===== */
+(function () {
+  var D = window.D;
+  if (!D || D.v !== 2 || D.dec) return;
+  function undz(u) { return (u & 1) === 0 ? (u >> 1) : -((u + 1) >> 1); }
+  function vdec(b64) {
+    var s = atob(b64), out = [], u = 0, sh = 0;
+    for (var i = 0; i < s.length; i++) {
+      var b = s.charCodeAt(i);
+      u |= (b & 0x7f) << sh;
+      if (b & 0x80) { sh += 7; } else { out.push(undz(u)); u = 0; sh = 0; }
+    }
+    return out;
+  }
+  function undlt(v) { var o = [], a = 0; for (var i = 0; i < v.length; i++) { a = i === 0 ? v[i] : a + v[i]; o.push(a); } return o; }
+  var n = D.n, p = D.p, C = {}, k;
+  for (k in p) {
+    if (k === "c1" || k === "c2x" || k === "c2v" || k === "c6") continue;
+    C[+k.slice(1)] = undlt(vdec(p[k]));
+  }
+  if (D.c1m === "v") { C[1] = vdec(p.c1); }
+  else {
+    var raw1 = atob(p.c1), c1 = [], acc = 0, nb = 0, bi = 0;
+    while (c1.length < n) {
+      while (nb < 7) { acc |= raw1.charCodeAt(bi++) << nb; nb += 8; }
+      c1.push(acc & 0x7f); acc >>= 7; nb -= 7;
+    }
+    C[1] = c1;
+  }
+  var c2 = new Array(n);
+  for (var i = 0; i < n; i++) c2[i] = C[3][i] + C[4][i];
+  var xe = undlt(vdec(p.c2x)), xv = vdec(p.c2v);
+  for (var j = 0; j < xe.length; j++) c2[xe[j]] = xv[j];
+  C[2] = c2;
+  if (p.c6) C[6] = vdec(p.c6);
+  var sess = D.sess, off = 0, cnt = D.cnt, s2 = new Array(sess.length);
+  for (var si = 0; si < sess.length; si++) {
+    var m = cnt[si], r = new Array(m);
+    for (var q = 0; q < m; q++, off++) {
+      r[q] = [C[0][off], C[1][off], C[2][off], C[3][off], C[4][off], C[5][off], C[6] ? C[6][off] : 0];
+    }
+    s2[si] = { w: sess[si].w, id: sess[si].id, t: sess[si].t, st: sess[si].st, r: r };
+  }
+  D.sess = s2; D.dec = 1;
+  delete D.p; delete D.n; delete D.ncol; delete D.cnt;
+})();
+</script>
+<script>
+/* ============================================================
+   Token Dashboard · v2.0
+   ============================================================ */
+(function () {
+  'use strict';
+  /* Neutralize the site's article-layer scripts on this app page. */
+  window.__v2ReadInited = 1;
+  window.__v2DarkFix = 1;
+  window.__v2gf = 1;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var D = window.D;
+
+  function fatal(msg) {
+    var b = $('#boot'); if (b) b.classList.add('gone');
+    var f = $('#fatal'); if (f) { f.textContent = msg; f.classList.add('on'); }
+    console.error('[token-dashboard]', msg);
+  }
+  if (!D || !Array.isArray(D.sess) || !Array.isArray(D.models)) {
+    fatal('数据加载失败：未找到 window.D。\n请确认 data/token-data.js 可访问且内容完整。');
+    return;
+  }
+
+  /* ---------------- theme ---------------- */
+  var PAL = {
+    light: ['#0a84ff','#ff9f0a','#30b0c7','#ff453a','#bf5af2','#30d158','#ff375f','#5e5ce6','#ac8e68','#64d2ff','#ffd60a','#8e8e93'],
+    dark:  ['#4da3ff','#ffb340','#5ac8fa','#ff6961','#da8fff','#4cd964','#ff6b81','#7d7aff','#c9a87c','#70d7ff','#ffe066','#aeaeb2']
+  };
+  var RAMP = {
+    light: ['#edf1f7','#dce6f3','#c6d8ec','#aac5e2','#89acd5','#6791c4','#4774ac','#2a578e'],
+    dark:  ['#23252b','#263243','#2c4058','#34506e','#3f6488','#4f7fa8','#6aa0c9','#9cc8e8']
+  };
+  var CJ = {
+    light: { grid: 'rgba(15,23,42,.07)', axis: '#a5a5ab', axis2: '#b8b8be', dash: '#c9c9cf', base: 'rgba(15,23,42,.12)', dim: '#c9c9cf', dimBar: 'rgba(15,23,42,.08)', other: '#b3b3b9', muted: '#86868b', t1: '#1d1d1f' },
+    dark:  { grid: 'rgba(255,255,255,.07)', axis: '#6e6e73', axis2: '#8e8e93', dash: '#55555c', base: 'rgba(255,255,255,.14)', dim: '#55555c', dimBar: 'rgba(255,255,255,.09)', other: '#7d8b96', muted: '#8e8e93', t1: '#f5f5f7' }
+  };
+  var dark = false, COLOR_MAP = null;
+  function pal() { return dark ? PAL.dark : PAL.light; }
+  function ramp() { return dark ? RAMP.dark : RAMP.light; }
+  function cj() { return dark ? CJ.dark : CJ.light; }
+  function hashStr(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function buildColorMap(A) {
+    var p = pal(), map = {}, order = D.models.map(function (m, i) { return i; }).filter(function (i) { return A.mTot[i] > 0; }).sort(function (a, b) { return A.mTot[b] - A.mTot[a]; });
+    order.slice(0, 10).forEach(function (mi, r) { map[mi] = p[r % p.length]; });
+    for (var i = 0; i < D.models.length; i++) if (map[i] === undefined) map[i] = p[hashStr(D.models[i]) % p.length];
+    COLOR_MAP = map;
+    return map;
+  }
+  function colorOf(mi) { if (COLOR_MAP && COLOR_MAP[mi]) return COLOR_MAP[mi]; var p = pal(); return p[((mi % p.length) + p.length) % p.length]; }
+
+  function setTheme(mode, persist) {
+    dark = (mode === 'dark');
+    document.body.classList.toggle('dark', dark);
+    document.documentElement.setAttribute('data-theme', mode);
+    document.documentElement.setAttribute('data-theme-mode', mode);
+    try { document.documentElement.style.colorScheme = mode; } catch (e) {}
+    if (persist) {
+      try { localStorage.setItem('td-dark', dark ? '1' : '0'); localStorage.setItem('aihot_theme_v3', mode); } catch (e) {}
+    }
+    var btn = $('#themeBtn');
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(dark));
+      var lbl = $('.lbl', btn); if (lbl) lbl.textContent = dark ? '浅色' : '深色';
+      var ico = $('.ico', btn); if (ico) ico.textContent = dark ? '☀' : '◐';
+    }
+    COLOR_MAP = null;
+    if (AGG) renderAll();
+  }
+  function initialTheme() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark' || t === 'light') return t;
+    try { var m = localStorage.getItem('td-dark'); if (m === '1') return 'dark'; if (m === '0') return 'light'; } catch (e) {}
+    return (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+
+  /* ---------------- utils ---------------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function nf(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function fmtParts(n) {
+    n = Number(n) || 0;
+    if (n >= 1e8) return { n: (n / 1e8).toFixed(2), u: '亿' };
+    if (n >= 1e4) return { n: (n / 1e4).toFixed(1), u: '万' };
+    return { n: String(Math.round(n)), u: '' };
+  }
+  function fmt(n) { var p = fmtParts(n); return p.n + (p.u ? ' ' + p.u : ''); }
+  function moneyParts(n) { n = Number(n) || 0; if (n >= 1e4) return { n: (n / 1e4).toFixed(2), u: '万' }; return { n: n.toFixed(1), u: '' }; }
+  function hm(m) { return new Date(m * 60000); }
+  function fdate(d) { var p = function (x) { return String(x).padStart(2, '0'); }; return (d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function ftime(d) { var p = function (x) { return String(x).padStart(2, '0'); }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function fdateFull(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function wd(d) { return ['日','一','二','三','四','五','六'][d.getDay()]; }
+  function pct(a, b) { return b ? (a / b * 100) : 0; }
+  function prettyWs(n) {
+    var s = String(n || '');
+    var m = s.match(/^c-Users-[^-]+-(.*)$/);
+    if (m) s = m[1];
+    s = s.replace(/^(Desktop|projects|Downloads|Documents|AppData)-/, '$1 / ');
+    return s;
+  }
+  function debounce(fn, ms) { var t; return function () { var a = arguments, self = this; clearTimeout(t); t = setTimeout(function () { fn.apply(self, a); }, ms); }; }
+
+  /* ---------------- state ---------------- */
+  var state = {
+    win: 30, customStart: 0, customEnd: 0,
+    ws: null, ses: null, wsMode: 'ws', wsSort: 'tt', q: '',
+    wsMult: 3, selModel: null, hrSel: null,
+    panelLimit: 40, detailView: 'sc', tableLimit: 500,
+    listMode: 'ws'
+  };
+  var AGG = null, LAST = null;
+  var genMs = D.genMs || Date.now();
+  var cut = function () { return state.win ? genMs - state.win * 86400e3 : (state.customStart ? state.customStart * 60000 : 0); };
+  var cutHi = function () { return (!state.win && state.customEnd) ? state.customEnd * 60000 : Infinity; };
+
+  var DATA_MIN = Infinity, DATA_MAX = -Infinity;
+  for (var si = 0; si < D.sess.length; si++) {
+    var rr = D.sess[si].r || [];
+    for (var ri = 0; ri < rr.length; ri++) {
+      var t = rr[ri][0] * 60000;
+      if (t < DATA_MIN) DATA_MIN = t;
+      if (t > DATA_MAX) DATA_MAX = t;
+    }
+  }
+  if (!isFinite(DATA_MIN)) { DATA_MIN = genMs - 30 * 86400e3; DATA_MAX = genMs; }
+
+  function priceOf(name) {
+    var n = String(name || '').toLowerCase();
+    var PRICE = {
+      'deepseek-v4-flash': [1, 4, 0.2], 'deepseek-v4-pro': [2, 8, 0.5], 'deepseek': [2, 8, 0.5],
+      'glm-5.3': [2, 8, 0.4], 'glm-5.2-x': [1.2, 6, 0.24], 'glm-5.2': [0.8, 3.2, 0.16], 'glm': [1, 4, 0.2],
+      'kimi': [1.5, 6, 0.3], 'claude-opus-5': [150, 750, 15], 'claude-opus-4-8': [110, 550, 11], 'claude': [110, 550, 11],
+      'qwen': [2.4, 9.6, 0.48], 'hy3': [4, 16, 0.8], 'hy': [4, 16, 0.8], 'minimax': [1, 5, 0.2], 'm3': [1, 5, 0.2]
+    };
+    for (var k in PRICE) if (n.indexOf(k) === 0) return PRICE[k];
+    return [2, 8, 0.4];
+  }
+  var MP = D.models.map(priceOf);
+
+  /* ---------------- aggregate ---------------- */
+  function aggregate() {
+    var c = cut(), hi = cutHi();
+    var daily = {}, wsAgg = {}, band = [0, 0, 0, 0], hr = new Array(24).fill(0);
+    var mTot = new Array(D.models.length).fill(0), dm = {}, mH = new Array(24);
+    var bym = {}, sessAgg = [], whd = {}, daysSet = {};
+    for (var h0 = 0; h0 < 24; h0++) mH[h0] = {};
+    var tot = 0, inp = 0, out = 0, ch = 0, cw = 0, turns = 0, nsess = 0, cost = 0;
+    for (var i = 0; i < D.sess.length; i++) {
+      var s = D.sess[i], tt = 0, tn = 0, first = 0, last = 0, sHd = {};
+      for (var j = 0; j < s.r.length; j++) {
+        var r = s.r[j], ts = r[0] * 60000;
+        if (ts < c || ts >= hi) continue;
+        var d = hm(r[0]), dk = fdate(d), hh = d.getHours(), mi = r[1];
+        var day = daily[dk];
+        if (!day) { day = daily[dk] = { h: new Array(24).fill(0), hh: new Array(72).fill(0), tt: 0 }; }
+        day.h[hh] += r[2]; day.tt += r[2]; day.hh[hh * 3 + Math.floor(d.getMinutes() / 20)] += r[2];
+        daysSet[dk] = 1;
+        hr[hh] += r[2]; mTot[mi] += r[2];
+        (dm[dk] || (dm[dk] = {}))[mi] = (dm[dk][mi] || 0) + r[2];
+        var w = s.w; (wsAgg[w] || (wsAgg[w] = { tt: 0, n: 0 })).tt += r[2];
+        (whd[w] || (whd[w] = {}));
+        (whd[w][dk] || (whd[w][dk] = new Array(24).fill(0)))[hh] += r[2];
+        (sHd[dk] || (sHd[dk] = new Array(24).fill(0)))[hh] += r[2];
+        (mH[hh][mi] || (mH[hh][mi] = 0)); mH[hh][mi] += r[2];
+        (bym[mi] || (bym[mi] = [])).push(r[2]);
+        band[Math.floor(hh / 6)] += r[2];
+        tot += r[2]; inp += r[3]; out += r[4]; ch += r[5]; cw += (r[6] || 0); turns++; tn++; tt += r[2];
+        var pp = MP[mi] || [2, 8, 0.4];
+        var cht = Math.max(0, Math.min(r[5], r[3]));
+        var cwt = Math.max(0, Math.min(r[6] || 0, r[3] - cht));
+        cost += (cht * pp[2] + cwt * 1.25 * pp[0] + (r[3] - cht - cwt) * pp[0] + r[4] * pp[1]) / 1e6;
+        if (!first) first = r[0];
+        last = r[0];
+      }
+      if (tn) {
+        nsess++;
+        (wsAgg[s.w] || (wsAgg[s.w] = { tt: 0, n: 0 })).n += 1;
+        sessAgg.push({ s: s, tt: tt, tn: tn, first: first, last: last, hd: sHd });
+      }
+    }
+    var wsArr = [];
+    for (var wi = 0; wi < D.ws.length; wi++) {
+      var a = wsAgg[wi];
+      if (a && a.tt > 0) wsArr.push({ i: wi, n: D.ws[wi], tt: a.tt, cnt: a.n });
+    }
+    return {
+      daily: daily, days: Object.keys(daily).length, wsArr: wsArr, band: band, tot: tot, inp: inp, out: out,
+      ch: ch, cw: cw, turns: turns, nsess: nsess, sessAgg: sessAgg, hr: hr, mTot: mTot, dm: dm, cost: cost,
+      mH: mH, bym: bym, whd: whd, dayKeys: daysSet
+    };
+  }
+
+  /* ---------------- header / range ---------------- */
+  function rangeDates() {
+    var c = cut(), hi = cutHi();
+    var lo = new Date(Math.max(c, DATA_MIN));
+    var upRaw = Math.min(hi, DATA_MAX + 1);
+    var up = new Date(Math.max(lo.getTime(), upRaw - 1));
+    return { lo: lo, up: up };
+  }
+  function syncRangeUI() {
+    var rd = rangeDates();
+    $('#dStart').value = fdateFull(rd.lo);
+    $('#dEnd').value = fdateFull(rd.up);
+    $('#dStart').min = fdateFull(new Date(DATA_MIN));
+    $('#dStart').max = fdateFull(new Date(DATA_MAX));
+    $('#dEnd').min = fdateFull(new Date(DATA_MIN));
+    $('#dEnd').max = fdateFull(new Date(DATA_MAX));
+    var days = state.win ? state.win : Math.max(1, Math.round((new Date(fdateFull(rd.up)) - new Date(fdateFull(rd.lo))) / 86400e3) + 1);
+    $('#rangeInfo').textContent = fdateFull(rd.lo) + ' → ' + fdateFull(rd.up) + ' · ' + days + ' 天';
+    $('#rangeChip').style.display = state.win ? 'none' : 'inline-flex';
+    $$('#winSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.w === state.win)); });
+  }
+  function setPreset(days) {
+    state.win = days; state.customStart = 0; state.customEnd = 0;
+    state.selModel = null; state.hrSel = null; state.ws = null; state.ses = null;
+    renderAll();
+  }
+  function applyCustom() {
+    var sv = $('#dStart').value, ev = $('#dEnd').value;
+    if (!sv && !ev) { setPreset(30); return; }
+    var s = sv ? new Date(sv + 'T00:00:00').getTime() : DATA_MIN;
+    var e = ev ? new Date(ev + 'T00:00:00').getTime() + 86400e3 : DATA_MAX + 1;
+    if (e <= s) e = s + 86400e3;
+    state.win = 0;
+    state.customStart = Math.round(s / 60000);
+    state.customEnd = Math.round(e / 60000);
+    state.selModel = null; state.hrSel = null; state.ws = null; state.ses = null;
+    renderAll();
+  }
+  function resetRange() { setPreset(30); }
+
+  /* ---------------- KPI ---------------- */
+  function renderKpis(A) {
+    var days = A.days || 1;
+    var tot = fmtParts(A.tot), per = fmtParts(A.tot / days);
+    var cacheRate = A.inp ? A.ch / A.inp * 100 : 0;
+    var money = moneyParts(A.cost);
+    var cards = [
+      ['合计 Token', tot.n, tot.u, '窗口内全部请求'],
+      ['日均（有数据天）', per.n, per.u, '有数据 ' + days + ' 天'],
+      ['会话', nf(A.nsess), '', A.nsess ? '平均 ' + (A.turns / A.nsess).toFixed(1) + ' 轮/会话' : '—'],
+      ['轮次', nf(A.turns), '', A.turns ? '平均 ' + fmt(A.tot / A.turns) + ' token/轮' : '—'],
+      ['输入 / 输出比', (A.out ? Math.round(A.inp / A.out) : 0) + ':1', '', '输入 ' + fmt(A.inp) + ' · 输出 ' + fmt(A.out)],
+      ['缓存命中率', cacheRate.toFixed(1), '%', '读 ' + fmt(A.ch) + (A.cw ? ' · 写 ' + fmt(A.cw) : '')],
+      ['预估金额（元）', '¥' + money.n, money.u, '按牌价估算，仅供参考']
+    ];
+    $('#kpis').innerHTML = cards.map(function (x) {
+      return '<div class="kpi" title="' + esc(x[0] + '：' + x[3]) + '"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</div><div class="s">' + esc(x[3]) + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------------- heatmap ---------------- */
+  function level(v, avg) {
+    if (!v) return 0;
+    var x = Math.log(v / avg / 0.001) / Math.log(350);
+    return Math.min(7, Math.max(1, 1 + Math.floor(x * 7)));
+  }
+  function renderHeat(A) {
+    var dates = Object.keys(A.daily).sort();
+    var avg = A.tot / (dates.length || 1);
+    var cph = window.innerWidth < 700 ? 1 : 3;
+    var head = '<span style="width:46px;flex:none"></span>' + Array.from({ length: 24 }, function (_, h) {
+      if (cph === 1) return '<span style="text-align:left">' + (h % 3 === 0 ? h : '') + '</span>';
+      return '<span style="text-align:left">' + h + '</span>';
+    }).join('');
+    $('#hhead').innerHTML = head;
+    var html = '';
+    for (var i = 0; i < dates.length; i++) {
+      var dk = dates[i], d = A.daily[dk];
+      var today = i === dates.length - 1;
+      // fdate() gives M-D without year; reconstruct weekday from the date key.
+      var mm = +dk.split('-')[0], day = +dk.split('-')[1];
+      var y = new Date(genMs).getFullYear();
+      if (mm > new Date(genMs).getMonth() + 1) y -= 1;
+      var w = wd(new Date(y, mm - 1, day));
+      html += '<div class="hrow' + (today ? ' today' : '') + '"><div class="hlab">' + dk + '<span class="wd">周' + w + '</span></div><div class="hcells">';
+      var cells = cph === 1 ? d.h : d.hh;
+      for (var k = 0; k < cells.length; k++) {
+        var v = cells[k] || 0, lv = level(v, avg);
+        var tip = dk + ' ' + (cph === 1 ? (k + ':00–' + (k + 1) + ':00') : (Math.floor(k / 3) + ':' + String((k % 3) * 20).padStart(2, '0') + '–' + (Math.floor(k / 3) + 1) + ':00')) + '\n' + nf(v) + ' token（占当日 ' + (d.tt ? (v / d.tt * 100).toFixed(1) : '0.0') + '%）';
+        html += '<div class="hcell" style="background:' + ramp()[lv] + '" data-tip="' + esc(tip) + '"></div>';
+      }
+      html += '</div></div>';
+    }
+    $('#heatWrap').innerHTML = html || '<div class="empty">该时间范围内无数据</div>';
+    var lg = '<span>低</span>';
+    for (var q = 1; q < 8; q++) lg += '<i style="background:' + ramp()[q] + '"></i>';
+    lg += '<span>高</span>';
+    $('#heatLegend').innerHTML = lg;
+    // band4
+    var names = ['凌晨 0–6', '上午 6–12', '下午 12–18', '晚间 18–24'];
+    var bt = A.band.reduce(function (a, b) { return a + b; }, 0) || 1;
+    var colors = [pal()[0], pal()[1], pal()[2], pal()[3]];
+    $('#band4').innerHTML = A.band.map(function (v, i) {
+      return '<div class="b4"><span class="b4k">' + names[i] + '</span><span class="b4v">' + (v / bt * 100).toFixed(1) + '%</span></div>';
+    }).join('');
+    $('#bandbar').innerHTML = A.band.map(function (v, i) { return '<i style="width:' + (v / bt * 100).toFixed(2) + '%;background:' + colors[i] + '"></i>'; }).join('');
+  }
+
+  /* ---------------- ridge ---------------- */
+  function renderRidge(A) {
+    var svg = $('#rdSvg'), mH = A.mH;
+    var W = svg.clientWidth || 620, H = (window.innerWidth < 700 ? 280 : 320), pL = 48, pR = 10, pT = 10, pB = 22, plotH = H - pT - pB, base = pT + plotH;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+    var pitch = (W - pL - pR) / 24;
+    var mh = {};
+    for (var h = 0; h < 24; h++) for (var k in mH[h]) {
+      var mi = +k; (mh[mi] || (mh[mi] = new Array(24).fill(0)))[h] = mH[h][k];
+    }
+    var vmax = 0, vmin = Infinity;
+    for (var mi2 in mh) for (var z = 0; z < 24; z++) { var vv = mh[mi2][z]; if (vv > 0) { if (vv > vmax) vmax = vv; if (vv < vmin) vmin = vv; } }
+    if (!vmax) { svg.innerHTML = '<text x="' + pL + '" y="40" font-size="12" fill="' + cj().muted + '">该时间范围内无数据</text>'; $('#rdLegend').innerHTML = ''; return; }
+    if (!isFinite(vmin) || vmin <= 0) vmin = 1;
+    var lo = Math.log10(vmin), hi = Math.log10(vmax), span = Math.max(1e-9, hi - lo);
+    var yv = function (v) { return pT + plotH * (1 - (Math.log10(v) - lo) / span); };
+    var yt = '';
+    for (var p = Math.ceil(lo); p <= Math.floor(hi); p++) {
+      var y = yv(Math.pow(10, p)).toFixed(1);
+      yt += '<line x1="' + pL + '" y1="' + y + '" x2="' + (W - pR) + '" y2="' + y + '" stroke="' + cj().grid + '" stroke-width="0.6"/><text x="' + (pL - 6) + '" y="' + (+y + 3).toFixed(1) + '" font-size="8.5" fill="' + cj().axis2 + '" text-anchor="end">' + fmt(Math.pow(10, p)) + '</text>';
+    }
+    var mis = D.models.map(function (m, i) { return i; }).filter(function (i) { return A.mTot[i] > 0; }).sort(function (a, b) { return A.mTot[b] - A.mTot[a]; }).slice(0, 8).sort(function (a, b) {
+      var ta = mh[a].reduce(function (x, y) { return x + y; }, 0), tb = mh[b].reduce(function (x, y) { return x + y; }, 0);
+      return ta - tb;
+    });
+    var defs = '', curves = '';
+    for (var ii = 0; ii < mis.length; ii++) {
+      var mi3 = mis[ii], a = mh[mi3];
+      var dim = state.hrSel !== null && state.hrSel !== mi3;
+      var col = dim ? cj().dim : colorOf(mi3);
+      var runs = [], cur = [];
+      for (var hh = 0; hh < 24; hh++) { if (a[hh]) cur.push([pL + pitch * (hh + 0.5), yv(a[hh])]); else { if (cur.length) runs.push(cur); cur = []; } }
+      if (cur.length) runs.push(cur);
+      var tt = a.reduce(function (x, y) { return x + y; }, 0);
+      var pk = 0; for (var ph = 1; ph < 24; ph++) if (a[ph] > a[pk]) pk = ph;
+      var tip = D.models[mi3] + '\n窗口合计 ' + fmt(tt) + ' token\n峰值 ' + pk + ' 时 · ' + fmt(a[pk]);
+      defs += '<linearGradient id="rg' + mi3 + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + col + '" stop-opacity="0.22"/><stop offset="100%" stop-color="' + col + '" stop-opacity="0.015"/></linearGradient>';
+      var body = '', hitD = '';
+      for (var ri2 = 0; ri2 < runs.length; ri2++) {
+        var run = runs[ri2], pts;
+        if (run.length === 1) {
+          var x = run[0][0];
+          pts = [[Math.max(pL, x - pitch * 0.5), base], [x, run[0][1]], [Math.min(W - pR, x + pitch * 0.5), base]];
+        } else {
+          pts = [[Math.max(pL, run[0][0] - pitch * 0.6), base]].concat(run, [[Math.min(W - pR, run[run.length - 1][0] + pitch * 0.6), base]]);
+        }
+        var line = smoothLine(pts);
+        hitD += (hitD ? ' ' : '') + line;
+        var area = line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + base + ' L' + pts[0][0].toFixed(1) + ' ' + base + ' Z';
+        body += '<path d="' + area + '" fill="url(#rg' + mi3 + ')"/><path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="1.05" stroke-opacity="0.95" pointer-events="none"/>';
+      }
+      var hit = hitD ? '<path d="' + hitD + '" fill="none" stroke="rgba(0,0,0,0)" stroke-width="10" pointer-events="stroke" data-tip="' + esc(tip) + '"/>' : '';
+      curves += '<g opacity="' + (dim ? 0.22 : 1) + '">' + body + hit + '</g>';
+    }
+    var xt = '';
+    for (var xh = 0; xh < 24; xh += 2) xt += '<text x="' + (pL + pitch * (xh + 0.5)) + '" y="' + (H - 6) + '" font-size="9" fill="' + cj().axis + '" text-anchor="middle">' + xh + '时</text>';
+    var idx = D.models.map(function (m, i) { return i; }).filter(function (i) { return A.mTot[i] > 0; }).sort(function (a, b) { return A.mTot[b] - A.mTot[a]; }).slice(0, 8);
+    $('#rdLegend').innerHTML = idx.map(function (mi4) {
+      return '<button type="button" class="chip ghost" data-hrm="' + mi4 + '" aria-pressed="' + String(state.hrSel === mi4) + '" style="display:inline-flex;align-items:center;gap:4px;padding:2px 6px;font-size:10px;' + (state.hrSel !== null && state.hrSel !== mi4 ? 'opacity:.42' : '') + '"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + colorOf(mi4) + '"></i>' + esc(D.models[mi4]) + '</button>';
+    }).join('');
+    svg.innerHTML = '<defs>' + defs + '</defs>' + yt + curves + xt + '<line x1="' + pL + '" y1="' + base + '" x2="' + (W - pR) + '" y2="' + base + '" stroke="' + cj().base + '"/>';
+  }
+
+  /* ---------------- daily model ---------------- */
+  function renderDaily(A) {
+    var svg = $('#dmSvg');
+    var dates = Object.keys(A.dm).sort();
+    var mx = Math.max.apply(null, dates.map(function (d) { return Object.keys(A.dm[d]).reduce(function (a, k) { return a + A.dm[d][k]; }, 0); }).concat([1]));
+    var W = svg.clientWidth || 800, H = 260, pL = 48, pR = 10, pT = 12, pB = 24, plotH = H - pT - pB;
+    var n = dates.length || 1, pitch = (W - pL - pR) / n, bw = Math.max(3, Math.min(30, pitch * 0.62));
+    var order = D.models.map(function (m, i) { return i; }).filter(function (i) { return A.mTot[i] > 0; }).sort(function (a, b) { return A.mTot[b] - A.mTot[a]; });
+    var top = order.slice(0, 8);
+    var hasOther = false;
+    var g = '', bars = '', xlabels = '';
+    for (var q = 1; q < 8; q++) { var yy = pT + plotH * q / 8; g += '<line x1="' + pL + '" y1="' + yy + '" x2="' + (W - pR) + '" y2="' + yy + '" stroke="' + cj().grid + '" stroke-width="0.6"/>'; }
+    dates.forEach(function (d, i) {
+      var day = A.dm[d] || {};
+      var dtt = Object.keys(day).reduce(function (a, k) { return a + day[k]; }, 0);
+      var listModels = top.slice();
+      if (state.selModel !== null && listModels.indexOf(state.selModel) < 0) listModels.push(state.selModel);
+      var rest = dtt - listModels.reduce(function (a, mi) { return a + (day[mi] || 0); }, 0);
+      var list = listModels.map(function (mi) { return { mi: mi, v: day[mi] || 0 }; });
+      if (rest > 0) { list.push({ mi: -1, v: rest }); hasOther = true; }
+      var cum = 0;
+      list.forEach(function (o) {
+        if (!o.v) return;
+        var bh = o.v / mx * plotH;
+        var x = pL + pitch * i + (pitch - bw) / 2, y = H - pB - cum - bh;
+        var dimmed = state.selModel !== null && state.selModel !== o.mi && o.mi !== -1;
+        var col = o.mi === -1 ? cj().other : colorOf(o.mi);
+        bars += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.6, bh).toFixed(1) + '" fill="' + col + '" fill-opacity="' + (dimmed ? '0.28' : '0.88') + '" rx="1"/>';
+        cum += bh;
+      });
+      var dayList = Object.keys(day).map(function (k) { return { mi: +k, v: day[k] }; }).sort(function (a, b) { return b.v - a.v; });
+      var tip = d + ' · 合计 ' + nf(dtt) + '\n' + dayList.slice(0, 10).map(function (o) { return '· ' + D.models[o.mi] + '  ' + nf(o.v) + '（' + (dtt ? (o.v / dtt * 100).toFixed(1) : '0.0') + '%）'; }).join('\n');
+      if (dayList.length > 10) tip += '\n… 其余 ' + (dayList.length - 10) + ' 个模型';
+      bars += '<rect x="' + (pL + pitch * i).toFixed(1) + '" y="' + pT + '" width="' + Math.max(1, pitch).toFixed(1) + '" height="' + plotH + '" fill="#fff" fill-opacity="0" pointer-events="all" data-tip="' + esc(tip) + '"/>';
+      var step = Math.ceil(n / (window.innerWidth < 700 ? 4 : 7));
+      if (i % step === 0 || i === n - 1) xlabels += '<text x="' + (pL + pitch * i + pitch / 2) + '" y="' + (H - 6) + '" font-size="9" fill="' + cj().axis + '" text-anchor="middle">' + d + '</text>';
+    });
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+    svg.innerHTML = g + bars + xlabels +
+      '<text x="' + (pL - 6) + '" y="' + (pT + 7) + '" font-size="9" fill="' + cj().axis + '" text-anchor="end">' + fmt(mx) + '</text>' +
+      '<text x="' + (pL - 6) + '" y="' + (H - pB) + '" font-size="9" fill="' + cj().axis + '" text-anchor="end">0</text>';
+    $('#dmCap').textContent = n + ' 天 · TOP ' + top.length + ' 模型' + (hasOther ? ' + 其他' : '');
+    renderModelCards(A);
+  }
+  function renderModelCards(A) {
+    var order = D.models.map(function (m, i) { return i; }).filter(function (i) { return A.mTot[i] > 0; }).sort(function (a, b) { return A.mTot[b] - A.mTot[a]; }).slice(0, 10);
+    $('#top5').innerHTML = order.map(function (mi) {
+      return '<button type="button" class="t5" data-dm="' + mi + '" aria-pressed="' + String(state.selModel === mi) + '"><span class="k"><i style="background:' + colorOf(mi) + '"></i>' + esc(D.models[mi]) + '</span><span class="v">' + fmt(A.mTot[mi]) + '</span></button>';
+    }).join('');
+  }
+
+  /* ---------------- model distribution ---------------- */
+  function renderDist(A) {
+    var bym = A.bym, keys = Object.keys(bym).map(Number).filter(function (m) { return bym[m].length; }).sort(function (a, b) { return bym[b].length - bym[a].length; });
+    var rows = keys.slice(0, 8);
+    if (!rows.length) { $('#mdTable').innerHTML = '<div class="empty">该时间范围内无数据</div>'; $('#mdCap').textContent = ''; return; }
+    var all = [];
+    rows.forEach(function (m) { all = all.concat(bym[m]); });
+    all.sort(function (a, b) { return a - b; });
+    var gpct = function (q) { return all[Math.min(all.length - 1, Math.max(0, Math.ceil(q * all.length) - 1))] || 0; };
+    var gp50 = gpct(0.5), gp995 = gpct(0.995);
+    var cap = Math.max(1e5, Math.ceil(gp995 * 1.06 / 5e4) * 5e4);
+    var stats = rows.map(function (m) {
+      var a = bym[m].slice().sort(function (x, y) { return x - y; }), nn = a.length;
+      var p = function (q) { return a[Math.min(nn - 1, Math.max(0, Math.ceil(q * nn) - 1))]; };
+      return { m: m, n: nn, p50: p(0.5), p90: p(0.9), a: a };
+    });
+    var html = '<div class="md-head"><span>模型</span><span class="md-num">次数</span><span class="md-num">50%</span><span class="md-num">90%</span><span>分布形状</span></div>';
+    html += stats.map(function (s) {
+      var col = colorOf(s.m);
+      // 36-bin histogram, smoothed, normalized per model; shared x scale = cap
+      var K = 36, bins = new Array(K).fill(0);
+      var logCap = Math.log10(Math.max(cap, 10));
+      var pos = function (v) { return Math.max(0, Math.min(1, Math.log10(Math.max(1, v)) / logCap)); };
+      for (var i = 0; i < s.a.length; i++) bins[Math.min(K - 1, Math.floor(pos(s.a[i]) * K))]++;
+      var sm = bins.map(function (v, i) { return ((bins[i - 1] || 0) + 2 * v + (bins[i + 1] || 0)) / 4; });
+      var mx2 = Math.max.apply(null, sm.concat([1e-9]));
+      var sw = 220, sh = 26;
+      var d = 'M0 ' + sh;
+      for (var i2 = 0; i2 < K; i2++) {
+        var x = (i2 + 0.5) / K * sw;
+        d += ' L' + x.toFixed(1) + ' ' + (sh - sm[i2] / mx2 * (sh - 2)).toFixed(1);
+      }
+      d += ' L' + sw + ' ' + sh + ' Z';
+      var p50x = Math.min(sw, pos(s.p50) * sw), p90x = Math.min(sw, pos(s.p90) * sw);
+      return '<div class="md-row"><span class="md-name" title="' + esc(D.models[s.m]) + '">' + esc(D.models[s.m]) + '</span>' +
+        '<span class="md-num">' + nf(s.n) + '</span><span class="md-num">' + fmt(s.p50) + '</span><span class="md-num sub">' + fmt(s.p90) + '</span>' +
+        '<span class="md-spark"><svg viewBox="0 0 ' + sw + ' ' + sh + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="' + col + '" fill-opacity="0.18" stroke="' + col + '" stroke-width="0.9"/><line x1="' + p50x.toFixed(1) + '" y1="2" x2="' + p50x.toFixed(1) + '" y2="' + sh + '" stroke="' + col + '" stroke-width="1.2"/><circle cx="' + p90x.toFixed(1) + '" cy="3" r="1.8" fill="' + cj().axis + '"/></svg></span></div>';
+    }).join('');
+    $('#mdTable').innerHTML = html;
+    $('#mdCap').textContent = 'TOP ' + stats.length + ' 模型 · 共 ' + nf(all.length) + ' 次 · 全局 50% ' + fmt(gp50);
+  }
+
+  /* ---------------- workspace panel ---------------- */
+  function vizAvg() { return (AGG && AGG.days) ? AGG.tot / AGG.days : 1; }
+  function sessionViz(s) {
+    var c = cut(), hi = cutHi(), mult = state.wsMult;
+    var days = {};
+    for (var i = 0; i < s.r.length; i++) {
+      var r = s.r[i], ts = r[0] * 60000;
+      if (ts < c || ts >= hi) continue;
+      var d = hm(r[0]), dk = fdate(d);
+      (days[dk] || (days[dk] = new Array(24).fill(0)))[d.getHours()] += r[2];
+    }
+    var keys = Object.keys(days).sort(), h = '';
+    for (var k = 0; k < keys.length; k++) {
+      var arr = days[keys[k]];
+      h += '<span class="wday">';
+      for (var m = 0; m < 24 * mult; m++) {
+        var a = Math.floor(m / mult), b = a + 1, v = 0;
+        for (var q = a; q < b; q++) v += arr[q] || 0;
+        h += '<span class="wcell" style="background:' + ramp()[level(v, vizAvg())] + '" title="' + keys[k] + ' ' + a + ':00 · ' + fmt(v) + ' token"></span>';
+      }
+      h += '</span>';
+    }
+    return h || '<span class="wcell"></span>';
+  }
+  function workspaceViz(w) {
+    var pc = AGG, m = pc.whd[w] || {};
+    var keys = Object.keys(m).sort(), h = '', mult = state.wsMult;
+    for (var k = 0; k < keys.length; k++) {
+      var arr = m[keys[k]];
+      h += '<span class="wday">';
+      for (var x = 0; x < 24 * mult; x++) {
+        var a = Math.floor(x / mult), v = arr[a] || 0;
+        h += '<span class="wcell" style="background:' + ramp()[level(v, vizAvg())] + '" title="' + keys[k] + ' ' + a + ':00 · ' + fmt(v) + ' token"></span>';
+      }
+      h += '</span>';
+    }
+    return h || '<span class="wcell"></span>';
+  }
+  function renderPanel(A) {
+    var p = $('#panel');
+    var tools = $('#wsTools');
+    var c = cut(), hi = cutHi();
+    if (state.ws === null) {
+      tools.style.display = 'flex';
+      if (state.wsMode === 'ws') {
+        $('#wsSorts').style.display = 'inline-flex';
+        var arr = A.wsArr.filter(function (x) { return !state.q || x.n.toLowerCase().indexOf(state.q) >= 0; });
+        arr.sort(state.wsSort === 'tt' ? function (a, b) { return b.tt - a.tt; } : function (a, b) { return b.cnt - a.cnt; });
+        if (!arr.length) { p.innerHTML = '<div class="empty">无匹配的工作空间</div>'; return; }
+        var shown = arr.slice(0, state.panelLimit);
+        p.innerHTML = shown.map(function (x) {
+          return '<button type="button" class="wcard" data-ws="' + x.i + '"><span class="wc-nm" title="' + esc(x.n) + '">' + esc(prettyWs(x.n)) + '</span><span class="wc-tt">' + fmt(x.tt) + '</span><span class="wc-meta">' + pct(x.tt, A.tot).toFixed(1) + '% · ' + x.cnt + ' 会话</span><span class="wviz">' + workspaceViz(x.i) + '</span></button>';
+        }).join('') + (arr.length > shown.length ? '<div class="more-row"><button type="button" class="chip" data-more="1">显示更多（' + (arr.length - shown.length) + '）</button></div>' : '') + '<div class="panel-foot">共 ' + arr.length + ' 个工作空间 · 显示前 ' + shown.length + ' 个</div>';
+        return;
+      }
+      $('#wsSorts').style.display = 'none';
+      var arr2 = A.sessAgg.filter(function (x) { return !state.q || String(x.s.t || '').toLowerCase().indexOf(state.q) >= 0; }).sort(function (a, b) { return b.tt - a.tt; });
+      if (!arr2.length) { p.innerHTML = '<div class="empty">无匹配的会话</div>'; return; }
+      var shown2 = arr2.slice(0, state.panelLimit);
+      p.innerHTML = shown2.map(function (x) {
+        var i = D.sess.indexOf(x.s), t = esc(x.s.t || '');
+        return '<button type="button" class="wcard" data-si="' + i + '"><span class="wc-nm" title="' + t + '">' + t + '</span><span class="wc-tt">' + fmt(x.tt) + '</span><span class="wc-meta">' + pct(x.tt, A.tot).toFixed(1) + '% · ' + x.tn + ' 轮</span><span class="wviz">' + sessionViz(x.s) + '</span></button>';
+      }).join('') + (arr2.length > shown2.length ? '<div class="more-row"><button type="button" class="chip" data-more="1">显示更多（' + (arr2.length - shown2.length) + '）</button></div>' : '') + '<div class="panel-foot">共 ' + arr2.length + ' 个会话 · 显示前 ' + shown2.length + ' 个</div>';
+      return;
+    }
+    if (state.ses === null) {
+      tools.style.display = 'none';
+      var arr3 = A.sessAgg.filter(function (x) { return x.s.w === state.ws; }).sort(function (a, b) { return b.tt - a.tt; });
+      var wsTot = arr3.reduce(function (a, x) { return a + x.tt; }, 0);
+      if (!arr3.length) { p.innerHTML = '<div class="empty">该窗口内此工作空间无数据</div>'; return; }
+      var shown3 = arr3.slice(0, state.panelLimit);
+      p.innerHTML = shown3.map(function (x) {
+        var i = D.sess.indexOf(x.s), t = esc(x.s.t || '');
+        return '<button type="button" class="wcard" data-ses="' + i + '"><span class="wc-nm" title="' + t + '">' + t + '</span><span class="wc-tt">' + fmt(x.tt) + '</span><span class="wc-meta">' + (wsTot ? pct(x.tt, wsTot).toFixed(1) : '0.0') + '% · ' + x.tn + ' 轮</span><span class="wviz">' + sessionViz(x.s) + '</span></button>';
+      }).join('') + (arr3.length > shown3.length ? '<div class="more-row"><button type="button" class="chip" data-more="1">显示更多（' + (arr3.length - shown3.length) + '）</button></div>' : '');
+      return;
+    }
+    // session detail
+    tools.style.display = 'none';
+    var s2 = state.ses;
+    var reqs = s2.r.filter(function (r) { var ts = r[0] * 60000; return ts >= c && ts < hi; });
+    if (!reqs.length) { p.innerHTML = '<div class="empty">该时间范围内此会话无请求</div>'; return; }
+    var tt = reqs.reduce(function (a, r) { return a + r[2]; }, 0);
+    var t0 = reqs[0][0], t1 = reqs[reqs.length - 1][0];
+    p.innerHTML = '<div class="view-h"><div><div class="view-t">' + esc(s2.t || '') + '</div><div class="view-m">' + fdate(hm(t0)) + ' ' + ftime(hm(t0)) + ' → ' + fdate(hm(t1)) + ' ' + ftime(hm(t1)) + ' · ' + reqs.length + ' 次请求 · 合计 ' + fmt(tt) + '</div></div><div class="view-actions"><div class="seg" role="group" aria-label="详情视图"><button type="button" class="' + (state.detailView === 'sc' ? 'on' : '') + '" data-v="sc" aria-pressed="' + String(state.detailView === 'sc') + '">散点</button><button type="button" class="' + (state.detailView === 'tb' ? 'on' : '') + '" data-v="tb" aria-pressed="' + String(state.detailView === 'tb') + '">明细表</button></div></div></div><div id="reqView"></div>';
+    if (state.detailView === 'tb') drawTable(reqs); else drawScatter(reqs);
+  }
+  function renderCrumb() {
+    var c = $('#crumb');
+    if (state.ws === null) { c.classList.remove('on'); c.innerHTML = ''; return; }
+    var wn = D.ws[state.ws];
+    var html;
+    if (state.ses !== null) {
+      html = '<button type="button" class="chip" data-a="up">← 返回</button><span><a data-a="root">' + esc(prettyWs(wn)) + '</a><span class="sep"> › </span><span class="cur">' + esc(state.ses.t || '') + '</span></span>';
+    } else {
+      html = '<button type="button" class="chip" data-a="root">← 返回列表</button><span class="cur">' + esc(prettyWs(wn)) + '</span>';
+    }
+    c.innerHTML = html; c.classList.add('on');
+  }
+
+  /* ---------------- detail charts ---------------- */
+  function drawScatter(reqs) {
+    var el = $('#reqView'); if (!el) return;
+    var W = el.clientWidth || 560, H = 240, pL = 44, pR = 12, pT = 12, pB = 26;
+    var t0 = reqs[0][0], t1 = reqs[reqs.length - 1][0], span = Math.max(1, t1 - t0);
+    var mx = Math.max.apply(null, reqs.map(function (r) { return r[2]; }).concat([1]));
+    var x = function (v) { return pL + (W - pL - pR) * (v - t0) / span; };
+    var y = function (v) { return pT + (H - pT - pB) * (1 - Math.log(v + 1) / Math.log(mx + 1)); };
+    var g = '';
+    for (var i = 0; i < 4; i++) { var yy = pT + (H - pT - pB) * i / 3; g += '<line x1="' + pL + '" y1="' + yy + '" x2="' + (W - pR) + '" y2="' + yy + '" stroke="' + cj().grid + '"/>'; }
+    var d0 = hm(t0);
+    var step = Math.max(1, Math.ceil(reqs.length / 2500));
+    var pts = '';
+    for (var j = 0; j < reqs.length; j += step) {
+      var r = reqs[j], d = hm(r[0]);
+      var tip = fdate(d) + ' ' + ftime(d) + '\n' + D.models[r[1]] + '\n输入 ' + nf(r[3]) + ' · 输出 ' + nf(r[4]) + '\n缓存 ' + nf(r[5]) + ' · 合计 ' + nf(r[2]);
+      pts += '<circle cx="' + x(r[0]).toFixed(1) + '" cy="' + y(r[2]).toFixed(1) + '" r="3.1" fill="' + colorOf(r[1]) + '" fill-opacity=".82" data-tip="' + esc(tip) + '"/>';
+    }
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="单次请求 token 散点图"><g>' + g + pts +
+      '<text x="' + pL + '" y="' + (pT + 8) + '" font-size="9" fill="' + cj().axis + '">' + fmt(mx) + '</text>' +
+      '<text x="' + pL + '" y="' + (H - pB) + '" font-size="9" fill="' + cj().axis + '">1</text>' +
+      '<text x="' + pL + '" y="' + (H - 6) + '" font-size="9" fill="' + cj().axis + '">' + fdate(d0) + ' ' + ftime(d0) + '</text>' +
+      '<text x="' + (W - pR) + '" y="' + (H - 6) + '" font-size="9" fill="' + cj().axis + '" text-anchor="end">' + fdate(hm(t1)) + ' ' + ftime(hm(t1)) + '</text>' +
+      '<text x="' + (pL - 8) + '" y="' + (H / 2) + '" font-size="9" fill="' + cj().axis + '" text-anchor="end" transform="rotate(-90 ' + (pL - 8) + ' ' + (H / 2) + ')">token（对数轴）</text></g></svg>' +
+      '<div class="card-note">x=时间 · y=单次请求 token（对数）' + (step > 1 ? ' · 数据量大，已每 ' + step + ' 条采样绘制' : '') + ' · 颜色=模型</div>';
+  }
+  function drawTable(reqs) {
+    var el = $('#reqView'); if (!el) return;
+    var rows = '', limit = Math.min(reqs.length, state.tableLimit);
+    for (var i = reqs.length - 1; i >= Math.max(0, reqs.length - limit); i--) {
+      var r = reqs[i], d = hm(r[0]);
+      rows += '<tr><td>' + fdate(d) + ' ' + ftime(d) + '</td><td style="text-align:left">' + esc(D.models[r[1]]) + '</td><td>' + nf(r[3]) + '</td><td>' + nf(r[4]) + '</td><td>' + nf(r[5]) + '</td><td>' + nf(r[2]) + '</td></tr>';
+    }
+    el.innerHTML = '<div class="rt-wrap"><table class="rt"><thead><tr><th>时间</th><th style="text-align:left">模型</th><th>输入</th><th>输出</th><th>缓存</th><th>合计</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (reqs.length > limit ? '<div class="card-note">仅显示最近 ' + limit + ' 条（共 ' + nf(reqs.length) + ' 条）</div>' : '');
+  }
+
+  /* ---------------- tooltip ---------------- */
+  var tip = $('#tip');
+  function showTip(el, x, y) {
+    if (!el || !el.dataset.tip) { tip.style.opacity = 0; return; }
+    tip.textContent = el.dataset.tip;
+    tip.style.opacity = 1;
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    var left = Math.min(window.innerWidth - tw - 12, x + 14);
+    var top = Math.min(window.innerHeight - th - 12, y + 14);
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  }
+  document.addEventListener('pointermove', function (e) {
+    var t = e.target;
+    if (t && t.dataset && t.dataset.tip) showTip(t, e.clientX, e.clientY); else tip.style.opacity = 0;
+  }, { passive: true });
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (e.pointerType === 'touch' && t && t.dataset && t.dataset.tip) { showTip(t, e.clientX, e.clientY); e.preventDefault(); }
+  }, { passive: false });
+  document.addEventListener('pointerup', function () { if (tip.style.opacity === '1') setTimeout(function () { tip.style.opacity = 0; }, 2200); });
+
+  /* ---------------- smooth line ---------------- */
+  function smoothLine(pts) {
+    var n = pts.length;
+    if (n < 3) return 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L');
+    var dx = [], m = [], t = new Array(n), i;
+    for (i = 0; i < n - 1; i++) dx.push(pts[i + 1][0] - pts[i][0]);
+    for (i = 0; i < n - 1; i++) m.push((pts[i + 1][1] - pts[i][1]) / dx[i]);
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (i = 1; i < n - 1; i++) t[i] = (m[i - 1] * m[i] <= 0) ? 0 : (m[i - 1] + m[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+      var a = t[i] / m[i], b = t[i + 1] / m[i], s = a * a + b * b;
+      if (s > 9) { var f = 3 / Math.sqrt(s); t[i] = f * a * m[i]; t[i + 1] = f * b * m[i]; }
+    }
+    var d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (i = 0; i < n - 1; i++) {
+      var h = dx[i];
+      d += ' C' + (pts[i][0] + h / 3).toFixed(1) + ' ' + (pts[i][1] + t[i] * h / 3).toFixed(1) + ' ' + (pts[i + 1][0] - h / 3).toFixed(1) + ' ' + (pts[i + 1][1] - t[i + 1] * h / 3).toFixed(1) + ' ' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
+    }
+    return d;
+  }
+
+  /* ---------------- render orchestration ---------------- */
+  function renderAll() {
+    try {
+      var A = aggregate(); AGG = A; LAST = A; buildColorMap(A);
+      renderKpis(A); syncRangeUI(); renderHeat(A); renderRidge(A); renderDaily(A); renderDist(A); renderCrumb(); renderPanel(A);
+      var b = $('#boot'); if (b && !b.classList.contains('gone')) { b.classList.add('gone'); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 400); }
+    } catch (e) {
+      fatal('渲染失败：' + (e && e.message ? e.message : e));
+    }
+  }
+  function renderCharts() {
+    if (!AGG) return;
+    buildColorMap(AGG);
+    renderHeat(AGG); renderRidge(AGG); renderDaily(AGG); renderDist(AGG);
+    if (state.ses !== null) renderPanel(AGG);
+  }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var hrm = t.closest && t.closest('[data-hrm]');
+    if (hrm) { var v = +hrm.dataset.hrm; state.hrSel = (state.hrSel === v ? null : v); if (LAST) { renderRidge(LAST); } return; }
+    var dm = t.closest && t.closest('[data-dm]');
+    if (dm) { var v2 = +dm.dataset.dm; state.selModel = (state.selModel === v2 ? null : v2); if (LAST) { renderDaily(LAST); } return; }
+    var ws = t.closest && t.closest('[data-ws]');
+    if (ws) { state.ws = +ws.dataset.ws; state.ses = null; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); return; }
+    var si = t.closest && t.closest('[data-si]');
+    if (si) { var ss = D.sess[+si.dataset.si]; state.ws = ss.w; state.ses = ss; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); return; }
+    var se = t.closest && t.closest('[data-ses]');
+    if (se) { state.ses = D.sess[+se.dataset.ses]; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); return; }
+    var more = t.closest && t.closest('[data-more]');
+    if (more) { state.panelLimit += 40; if (AGG) renderPanel(AGG); return; }
+    var a = t.closest && t.closest('[data-a]');
+    if (a) {
+      if (a.dataset.a === 'root') { state.ws = null; state.ses = null; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); }
+      else if (a.dataset.a === 'up' && state.ws !== null) { state.ses = null; state.panelLimit = 40; renderCrumb(); if (AGG) renderPanel(AGG); }
+      return;
+    }
+    var vw = t.closest && t.closest('[data-v]');
+    if (vw) { state.detailView = vw.dataset.v; if (AGG) renderPanel(AGG); return; }
+    var pill = t.closest && t.closest('#winSeg button');
+    if (pill) { setPreset(+pill.dataset.w); return; }
+    var mode = t.closest && t.closest('#wsModeSeg button');
+    if (mode) { state.wsMode = mode.dataset.m; state.panelLimit = 40; $$('#wsModeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === mode)); }); if (AGG) renderPanel(AGG); return; }
+    var sort = t.closest && t.closest('#wsSorts .chip');
+    if (sort) { state.wsSort = sort.dataset.s; $$('#wsSorts .chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b === sort)); }); if (AGG) renderPanel(AGG); return; }
+  });
+  $('#wsSearch').addEventListener('input', debounce(function (e) { state.q = e.target.value.trim().toLowerCase(); state.panelLimit = 40; if (AGG) renderPanel(AGG); }, 140));
+  $('#wsMult').addEventListener('change', function (e) { state.wsMult = +e.target.value; if (AGG) renderPanel(AGG); });
+  $('#dStart').addEventListener('change', applyCustom);
+  $('#dEnd').addEventListener('change', applyCustom);
+  $('#rangeReset').addEventListener('click', resetRange);
+  $('#themeBtn').addEventListener('click', function () { setTheme(dark ? 'light' : 'dark', true); });
+  new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      if (muts[i].attributeName === 'data-theme') {
+        var t = document.documentElement.getAttribute('data-theme');
+        if ((t === 'dark') !== dark) setTheme(t, false);
+      }
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  var mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+  if (mq && mq.addEventListener) mq.addEventListener('change', function (e) {
+    if (!document.documentElement.getAttribute('data-theme-mode') || document.documentElement.getAttribute('data-theme-mode') === 'auto') setTheme(e.matches ? 'dark' : 'light', false);
+  });
+  var rzT = null;
+  new ResizeObserver(function () { clearTimeout(rzT); rzT = setTimeout(renderCharts, 160); }).observe(document.querySelector('.grid'));
+
+  /* remove site-injected app chrome (TOC / FABs / progress) if present */
+  function cleanupInjected() {
+    ['v2-progress', 'v2-resume', 'v2-share-fab', 'v2-theme-fab', 'v2-home-fab', 'v2-share-fb', 'v2-read-css'].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+    $$('.v2-toc,.v2-style-fab,.v2-topbar').forEach(function (el) { el.remove(); });
+  }
+  /* 站点 WCAG 脚本会改写低对比文字的内联颜色（data-wcag），冲掉看板自己的灰阶层级；
+     它每次主题切换后都会重跑，这里即时还原。 */
+  (function () {
+    var busy = false;
+    function undoWcag() {
+      if (busy) return;
+      busy = true;
+      var els = document.querySelectorAll('[data-wcag]');
+      for (var i = 0; i < els.length; i++) {
+        var e = els[i], p = e.getAttribute('data-wcprev') || '';
+        if (p) e.style.setProperty('color', p, e.getAttribute('data-wcimp') || '');
+        else e.style.removeProperty('color');
+        e.removeAttribute('data-wcag');
+      }
+      busy = false;
+    }
+    new MutationObserver(undoWcag).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-wcag'] });
+    undoWcag();
+  })();
+  cleanupInjected();
+  document.addEventListener('DOMContentLoaded', cleanupInjected);
+  window.addEventListener('load', cleanupInjected);
+  setTimeout(cleanupInjected, 300);
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) {
+      Array.prototype.slice.call(m.addedNodes || []).forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        if (n.id && /^v2-(progress|resume|share-fab|theme-fab|home-fab)$/.test(n.id)) { n.remove(); return; }
+        if (n.classList && (n.classList.contains('v2-toc') || n.classList.contains('v2-style-fab') || n.classList.contains('v2-topbar'))) n.remove();
+      });
+    });
+  }).observe(document.body, { childList: true, subtree: false });
+
+  /* boot */
+  $('#genAt').textContent = '数据截至 ' + (D.gen || '—');
+  $('#barUpd').textContent = '数据更新 · ' + (D.gen || '—');
+  $('#footGen').textContent = D.gen || '—';
+  setTheme(initialTheme(), false);
+  renderAll();
+})();
+</script>
+</body>
+</html>

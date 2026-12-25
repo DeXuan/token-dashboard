@@ -1,0 +1,17 @@
+# generated outputs (may contain private usage data)
+token-data.js
+token-data.js.gz
+token-dashboard.html
+token-dashboard-macos.html
+build/
+out/
+out-*/
+tests/fixture/
+tests/demo-projects/
+docs/screenshots/*.tmp.png
+
+# python
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
