@@ -95,7 +95,10 @@ class GeneratorTest(unittest.TestCase):
         self.assertNotIn("__GEN_MS__", self.html)
         self.assertNotIn("TEMPLATE = r'''", self.html)
         self.assertIn("token-dash decoder v2", self.html)
-        self.assertLess(len(self.html), 120_000)
+        self.assertIn('id="costCard"', self.html)
+        self.assertIn('id="insights"', self.html)
+        self.assertIn('id="cmdModal"', self.html)
+        self.assertLess(len(self.html), 180_000)
 
     def test_standalone_inlines_data(self):
         out2 = os.path.join(self.tmp, "standalone", "token-dashboard.html")

@@ -50,7 +50,7 @@ def main() -> str:
     rnd = random.Random(SEED)
     now = datetime.datetime.now().replace(second=0, microsecond=0)
     end = now - datetime.timedelta(minutes=20)
-    start = end - datetime.timedelta(days=30)
+    start = end - datetime.timedelta(days=60)
 
     model_names = [m for m, _ in MODELS]
     weights = [w for _, w in MODELS]
@@ -66,7 +66,7 @@ def main() -> str:
             sid = "demo-%02d-%02d-%04d" % (wi, si, rnd.randint(1000, 9999))
             n_req = rnd.randint(25, 140)
             # bias activity to working hours (9-23) with a few late-night spikes
-            day = rnd.randint(0, 29)
+            day = rnd.randint(0, 59)
             base = start + datetime.timedelta(days=day, hours=rnd.randint(8, 22), minutes=rnd.randint(0, 50))
             lines = [json.dumps({
                 "role": "user", "timestamp": int(base.timestamp() * 1000),
