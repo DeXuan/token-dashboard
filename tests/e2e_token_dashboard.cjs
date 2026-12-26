@@ -538,6 +538,113 @@ function ok(name, cond, extra) {
   await page.click('#winSeg button[data-w="30"]');
   await page.waitForTimeout(400);
 
+  /* ---------- v2.3 回归 ---------- */
+  console.log('\n=== v2.3 排版 / 交互回归 ===');
+  await page.click('#winSeg button[data-w="30"]');
+  await page.waitForTimeout(450);
+  const v23heads = await page.evaluate(() => [...document.querySelectorAll('.card-head')].map((x) => Math.round(x.getBoundingClientRect().height)));
+  ok('卡片头部高度统一（≤32px）', v23heads.every((h) => h <= 32), JSON.stringify(v23heads));
+  const v23ws = await page.evaluate(() => {
+    let overlap = 0, clipped = 0;
+    [...document.querySelectorAll('.wcard')].forEach((c) => {
+      const meta = c.querySelector('.wc-meta'), viz = c.querySelector('.wviz'), d = c.querySelector('.wc-delta');
+      if (!viz) return;
+      if (meta.scrollWidth > meta.clientWidth + 1) clipped++;
+      if (d) overlap = Math.max(overlap, Math.min(d.getBoundingClientRect().right, viz.getBoundingClientRect().right) - Math.max(d.getBoundingClientRect().left, viz.getBoundingClientRect().left));
+    });
+    return { overlap: Math.round(overlap), clipped };
+  });
+  ok('工作空间卡片：环比徽标不压迷你图且元信息不裁切', v23ws.overlap === 0 && v23ws.clipped === 0, JSON.stringify(v23ws));
+  const v23heat = await page.evaluate(() => {
+    const labels = [...document.querySelectorAll('#hhead span')].map((x) => x.getBoundingClientRect().x);
+    const cells = [...document.querySelectorAll('#heatWrap .hrow:first-child .hcell')].map((x) => x.getBoundingClientRect().x);
+    const colors = new Set([...document.querySelectorAll('#heatWrap .hcell')].map((c) => c.style.background));
+    let maxDiff = 0;
+    labels.forEach((x, i) => { if (cells[i * 3] != null) maxDiff = Math.max(maxDiff, Math.abs(x - cells[i * 3])); });
+    return { maxDiff: Math.round(maxDiff * 10) / 10, colors: colors.size };
+  });
+  ok('热力小时刻度与色块列对齐', v23heat.maxDiff <= 1, 'maxDiff=' + v23heat.maxDiff);
+  ok('热力分级呈现多档颜色', v23heat.colors >= 5, 'colors=' + v23heat.colors);
+
+  // 牌价：搜索无结果空态 + 非法值拦截
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.fill('#priceSearch', 'zzz-not-exist');
+  await page.waitForTimeout(250);
+  const pxEmpty = await page.evaluate(() => ({ rows: document.querySelectorAll('#priceRows .px-row').length, empty: (document.querySelector('#priceRows .px-empty') || {}).textContent || '', hint: document.querySelector('#priceHint').textContent }));
+  ok('牌价搜索无结果空态', pxEmpty.rows === 0 && /未找到匹配的模型/.test(pxEmpty.empty), JSON.stringify(pxEmpty));
+  await page.fill('#priceSearch', '');
+  await page.waitForTimeout(250);
+  await page.locator('#priceModal .px-row').first().locator('.px-in').first().fill('-5');
+  await page.click('#priceSave');
+  await page.waitForTimeout(350);
+  const pxBad = await page.evaluate(() => ({ open: !document.getElementById('priceModal').hidden, warn: document.querySelector('#priceHint').textContent, toast: document.getElementById('tdToast').textContent }));
+  ok('牌价负数输入被拦截且不保存', pxBad.open && /输入无效/.test(pxBad.warn) && /未保存/.test(pxBad.toast), JSON.stringify(pxBad));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+
+  // 768px 平板：模型筛选弹层不得越出视口
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.waitForTimeout(400);
+  await page.click('#modelFilterBtn');
+  await page.waitForTimeout(300);
+  const padPop = await page.evaluate(() => { const r = document.querySelector('#modelPop').getBoundingClientRect(); return { x: Math.round(r.x), right: Math.round(r.right), vw: innerWidth }; });
+  ok('701–900px 模型筛选弹层不越界', padPop.x >= 0 && padPop.right <= padPop.vw + 1, JSON.stringify(padPop));
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.waitForTimeout(500);
+
+  // 帮助弹窗：按键隔离 + Tab 焦点不逃逸
+  const darkBefore = await page.evaluate(() => document.body.classList.contains('dark'));
+  await page.keyboard.press('?');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('t');
+  await page.waitForTimeout(250);
+  const helpState = await page.evaluate(() => ({ hidden: document.getElementById('helpModal').hidden, dark: document.body.classList.contains('dark'), actInModal: !!document.activeElement.closest('#helpModal') }));
+  ok('帮助弹窗打开时快捷键不穿透', !helpState.hidden && helpState.dark === darkBefore, JSON.stringify(helpState));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const helpTab = await page.evaluate(() => !!document.activeElement.closest('#helpModal'));
+  ok('帮助弹窗 Tab 焦点不逃逸', helpTab);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+
+  // Ctrl+K 在牌价弹窗上层应关闭牌价并打开命令面板
+  await page.click('#priceBtn');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(400);
+  const cmdOverPrice = await page.evaluate(() => ({ cmd: !document.getElementById('cmdModal').hidden, price: document.getElementById('priceModal').hidden, focus: document.activeElement.id }));
+  ok('Ctrl+K 关闭牌价弹层并打开命令面板', cmdOverPrice.cmd && cmdOverPrice.price && cmdOverPrice.focus === 'cmdInput', JSON.stringify(cmdOverPrice));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+
+  // 范围重置：回到进入自定义前的预设（90 天）
+  await page.click('#winSeg button[data-w="90"]');
+  await page.waitForTimeout(450);
+  await page.fill('#dStart', await page.evaluate(() => document.querySelector('#dStart').max));
+  await page.locator('#dStart').dispatchEvent('change');
+  await page.waitForTimeout(450);
+  await page.click('#rangeReset');
+  await page.waitForTimeout(450);
+  ok('自定义范围重置回到进入前的预设', await page.locator('#winSeg button[data-w="90"]').getAttribute('aria-pressed') === 'true');
+  await page.click('#winSeg button[data-w="30"]');
+  await page.waitForTimeout(400);
+
+  // 深色打印：打印模式切换到浅色调色板
+  await page.click('#themeBtn');
+  await page.waitForTimeout(400);
+  const printPal = await page.evaluate(() => {
+    TD.setPrintMode(true);
+    const bgs = [...document.querySelectorAll('#heatWrap .hcell')].map((c) => c.style.background);
+    const bg = bgs.find((x) => x && x !== 'var(--empty)') || '';
+    TD.setPrintMode(false);
+    return { bg };
+  });
+  ok('深色打印使用浅色调色板', /220, 230, 243|237, 241, 247|198, 216, 236|170, 197, 226|137, 172, 213|103, 145, 196|71, 116, 172|42, 87, 142/i.test(printPal.bg), printPal.bg);
+  await page.click('#themeBtn');
+  await page.waitForTimeout(400);
+
   // print report
   await page.click('#exportBtn');
   await page.waitForTimeout(250);
